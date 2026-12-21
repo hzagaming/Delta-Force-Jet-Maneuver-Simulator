@@ -351,12 +351,14 @@ export class HUD {
       const x = cx + (localRight / rangeMax) * r;
       const y = cy - (localForward / rangeMax) * r;
       const selected = target === game.weapons.selectedTarget;
+      const isAir = target.kind === 'jet' || target.kind === 'drone';
+      const isPractice = target.kind === 'drone' || target.kind === 'ground';
       ctx.save();
       ctx.translate(x, y);
-      ctx.fillStyle = target.kind === 'jet' ? '#ff6a55' : C.amber;
+      ctx.fillStyle = isPractice ? C.ink : isAir ? '#ff6a55' : C.amber;
       ctx.strokeStyle = 'rgba(0,0,0,.55)';
       ctx.lineWidth = 1;
-      if (target.kind === 'jet') {
+      if (isAir) {
         const size = selected ? 4.4 : 3.2;
         ctx.beginPath();
         ctx.moveTo(0, -size);
@@ -447,17 +449,18 @@ export class HUD {
         if (isSelected) this._drawOffscreenTarget(ctx, target, camera, cx, cy, s, w, h);
         continue;
       }
-      const isJet = target.kind === 'jet';
-      const color = isSelected ? C.ink : isJet ? C.red : C.amber;
-      const size = (isJet ? 7 : 6) * s * (isSelected ? 1.25 : 1);
+      const isAir = target.kind === 'jet' || target.kind === 'drone';
+      const isPractice = target.kind === 'drone' || target.kind === 'ground';
+      const color = isSelected ? C.ink : isPractice ? C.main : isAir ? C.red : C.amber;
+      const size = (isPractice ? 8.5 : isAir ? 7 : 6) * s * (isSelected ? 1.25 : 1);
       ctx.save();
       ctx.translate(x, y);
       ctx.shadowColor = 'rgba(0,0,0,.8)';
       ctx.shadowBlur = 6 * s;
       ctx.strokeStyle = color;
-      ctx.fillStyle = isJet ? 'rgba(255,98,82,.2)' : 'rgba(255,191,105,.18)';
+      ctx.fillStyle = isPractice ? 'rgba(233,251,255,.14)' : isAir ? 'rgba(255,98,82,.2)' : 'rgba(255,191,105,.18)';
       ctx.lineWidth = 1.4;
-      if (isJet) {
+      if (isAir) {
         ctx.beginPath();
         ctx.moveTo(0, -size);
         ctx.lineTo(size, 0);
@@ -500,7 +503,7 @@ export class HUD {
           ctx.stroke();
           ctx.restore();
         }
-      } else if (dist < 6500) {
+      } else if (dist < 6500 && game.mode !== 'aim') {
         this._drawTargetLabel(ctx, target, x + 12 * s, y - 8 * s, s, false, dist);
       }
     }
@@ -531,8 +534,10 @@ export class HUD {
     ctx.fill();
     ctx.stroke();
     ctx.restore();
-    const dist = target.position.distanceTo(this._game.player.position);
-    this._drawTargetLabel(ctx, target, x + 14 * s, y - 16 * s, s, true, dist);
+    if (this._game.mode !== 'aim') {
+      const dist = target.position.distanceTo(this._game.player.position);
+      this._drawTargetLabel(ctx, target, x + 14 * s, y - 16 * s, s, true, dist);
+    }
   }
 
   _drawTargetLabel(ctx, target, x, y, s, selected, dist) {
@@ -542,8 +547,12 @@ export class HUD {
     ctx.textAlign = 'left';
     ctx.textBaseline = 'top';
     ctx.font = font((selected ? 13 : 10) * s, selected ? 600 : 500);
-    ctx.fillStyle = selected ? '#ffffff' : target.kind === 'jet' ? 'rgba(255,166,150,1)' : 'rgba(255,213,155,1)';
-    const name = target.kind === 'jet' ? `敌机 · ${target.aircraftLabel || '战机'}` : target.kind === 'sam' ? 'SAM' : '雷达站';
+    const isPractice = target.kind === 'drone' || target.kind === 'ground';
+    ctx.fillStyle = selected ? '#ffffff' : isPractice ? 'rgba(236,248,255,1)' : target.kind === 'jet' ? 'rgba(255,166,150,1)' : 'rgba(255,213,155,1)';
+    const name = target.kind === 'jet' ? `敌机 · ${target.aircraftLabel || '战机'}`
+      : target.kind === 'drone' ? '靶机'
+        : target.kind === 'ground' ? '地面靶'
+          : target.kind === 'sam' ? 'SAM' : '雷达站';
     ctx.fillText(name, x, y);
     ctx.font = font((selected ? 11 : 9) * s, 500);
     ctx.fillStyle = 'rgba(235,255,253,.86)';

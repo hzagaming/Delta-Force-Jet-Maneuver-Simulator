@@ -1,9 +1,10 @@
 import * as THREE from 'three';
 import {
-  ENEMY, GUN, MISSION, SAM, RADAR, SITES, PLAYER_SPAWN,
+  ENEMY, GUN, MISSION, PRACTICE, SAM, RADAR, SITES, PLAYER_SPAWN,
 } from './constants.js';
 import { createJetModel, animateJetModel, disposeModel } from './models.js';
 import { createSAMModel, createRadarStation } from './facilities.js';
+import { createPracticeDrone, createPracticeGroundTarget } from './practice.js';
 import { clamp, damp, randRange } from './math.js';
 import { ENEMY_ROSTER } from './fleet.js';
 
@@ -35,6 +36,10 @@ export class Mission {
     this.targets = [];
     this.enemyJets = [];
     this.facilities = [];
+    this.practiceTargets = [];
+    this.practiceTotals = { drone: 0, ground: 0 };
+    this.practiceWave = 0;
+    this.practiceRespawnTimer = 0;
     this.kills = { air: 0, sam: 0, radar: 0 };
     this.goals = { air: MISSION.airKillGoal, sam: MISSION.samGoal, radar: MISSION.radarGoal };
     this.spawned = 0;
@@ -42,6 +47,10 @@ export class Mission {
     this.time = 0;
     this.victory = false;
     this.idCounter = 0;
+    this.practiceTargets = [];
+    this.practiceTotals = { drone: 0, ground: 0 };
+    this.practiceWave = 0;
+    this.practiceRespawnTimer = 0;
   }
 
   resetState() {
@@ -52,6 +61,10 @@ export class Mission {
     this.time = 0;
     this.victory = false;
     this.idCounter = 0;
+    this.practiceTargets = [];
+    this.practiceTotals = { drone: 0, ground: 0 };
+    this.practiceWave = 0;
+    this.practiceRespawnTimer = 0;
   }
 
   clear() {
@@ -63,8 +76,18 @@ export class Mission {
       this.scene.remove(facility.group);
       disposeModel(facility.group);
     }
+    for (const target of this.practiceTargets) {
+      const group = target.owner?.group;
+      if (!group) continue;
+      this.scene.remove(group);
+      disposeModel(group);
+    }
     this.enemyJets.length = 0;
     this.facilities.length = 0;
+    this.practiceTargets.length = 0;
+    this.practiceTotals = { drone: 0, ground: 0 };
+    this.practiceRespawnTimer = 0;
+    this.practiceWave = 0;
     this.targets.length = 0;
     this.mode = 'idle';
   }
@@ -73,6 +96,10 @@ export class Mission {
     this.clear();
     this.mode = mode;
     this.resetState();
+    if (mode === 'aim') {
+      this._startPractice(false);
+      return;
+    }
     if (mode !== 'combat') return;
     this._createSAM('samA', SITES.find((s) => s.key === 'samA'));
     this._createSAM('samB', SITES.find((s) => s.key === 'samB'));
@@ -267,10 +294,105 @@ export class Mission {
     if (!initial) this.game.radio('敌方战机增援已进入战区');
   }
 
+  _spawnPracticeTarget(kind, def) {
+    const id = this.nextId();
+    const group = kind === 'drone' ? createPracticeDrone() : createPracticeGroundTarget();
+    if (kind === 'drone') {
+      group.position.set(def.x, def.y, def.z);
+    } else {
+      group.position.set(def.x, this.world.terrainHeight(def.x, def.z) + PRACTICE.groundHeight, def.z);
+    }
+    this.scene.add(group);
+    const health = kind === 'drone' ? PRACTICE.droneHealth : PRACTICE.groundHealth;
+    const radius = kind === 'drone' ? PRACTICE.droneRadius : PRACTICE.groundRadius;
+    const name = kind === 'drone' ? '靶机' : '地面靶';
+    const target = {
+      id,
+      kind,
+      team: 'practice',
+      name,
+      position: group.position,
+      velocity: new THREE.Vector3(),
+      radius,
+      alive: true,
+      health,
+      maxHealth: health,
+      owner: null,
+    };
+    const owner = {
+      id,
+      kind,
+      team: 'practice',
+      name,
+      group,
+      position: group.position,
+      alive: true,
+      health,
+      maxHealth: health,
+      target,
+      orbit: kind === 'drone'
+        ? { x: def.x, y: def.y, z: def.z, radius: def.orbitRadius, speed: def.orbitSpeed, phase: def.phase }
+        : null,
+    };
+    target.owner = owner;
+    this.practiceTargets.push(target);
+    this.targets.push(target);
+    return target;
+  }
+
+  _startPractice(announce = false) {
+    this.practiceWave++;
+    this.practiceRespawnTimer = 0;
+    for (const def of PRACTICE.drones) this._spawnPracticeTarget('drone', def);
+    for (const def of PRACTICE.grounds) this._spawnPracticeTarget('ground', def);
+    this.practiceTotals = { drone: PRACTICE.drones.length, ground: PRACTICE.grounds.length };
+    this.game.weapons.autoSelectTarget();
+    if (announce) this.game.radio('新一波靶标已就位，弹药已补充。');
+  }
+
+  _updatePractice(dt) {
+    for (const target of this.practiceTargets) {
+      if (!target.alive) continue;
+      const owner = target.owner;
+      if (target.kind === 'drone' && owner?.orbit) {
+        const o = owner.orbit;
+        const angle = o.phase + this.time * o.speed;
+        const bob = Math.sin(this.time * 0.7 + o.phase) * 28;
+        target.position.set(o.x + Math.cos(angle) * o.radius, o.y + bob, o.z + Math.sin(angle) * o.radius);
+        target.velocity.set(-Math.sin(angle) * o.radius * o.speed, 0, Math.cos(angle) * o.radius * o.speed);
+        const halo = owner.group.userData.halo;
+        if (halo) halo.rotation.y = this.time * 0.35 + o.phase;
+      }
+    }
+
+    if (this.practiceTargets.length === 0) {
+      if (this.practiceRespawnTimer <= 0) {
+        this.practiceRespawnTimer = PRACTICE.waveDelay;
+        this.game.radio('靶标已全部清除，准备下一轮。');
+      } else {
+        this.practiceRespawnTimer -= dt;
+        if (this.practiceRespawnTimer <= 0) {
+          this._startPractice(true);
+          this.game.refillPracticeAmmo();
+        }
+      }
+      return;
+    }
+
+    if (this.player.ammo.gun <= 0 && this.player.ammo.rockets <= 0) {
+      this.game.refillPracticeAmmo();
+      this.game.radio('弹药已补充，继续练习。');
+    }
+  }
+
   update(dt) {
     if (this.mode === 'idle') return;
     this.time += dt;
     if (this.mode === 'free') return;
+    if (this.mode === 'aim') {
+      this._updatePractice(dt);
+      return;
+    }
 
     // Enemy air wing
     for (const enemy of [...this.enemyJets]) {
@@ -470,6 +592,10 @@ export class Mission {
     target.alive = false;
     this.targets = this.targets.filter((t) => t !== target);
 
+    if (target.kind === 'drone' || target.kind === 'ground') {
+      this._destroyPracticeTarget(target, source);
+      return true;
+    }
     if (target.kind === 'jet') {
       this._destroyEnemyJet(target.owner, { source, points: 200 });
     } else if (target.kind === 'sam') {
@@ -493,6 +619,23 @@ export class Mission {
     }
     this._checkVictory();
     return true;
+  }
+
+  _destroyPracticeTarget(target, source) {
+    const owner = target.owner;
+    if (owner) {
+      owner.alive = false;
+      if (owner.group) {
+        this.scene.remove(owner.group);
+        disposeModel(owner.group);
+      }
+    }
+    this.effects.explosion(target.position, target.kind === 'ground' ? 1.1 : 0.85, {
+      ground: target.kind === 'ground',
+    });
+    this.game.sound.explosion(target.kind === 'ground' ? 0.8 : 0.65);
+    this.practiceTargets = this.practiceTargets.filter((t) => t !== target);
+    this.game.registerKill(target, target.kind === 'ground' ? 160 : 120, source);
   }
 
   _destroyEnemyJet(enemy, { source = 'gun', points = 200, label = null } = {}) {

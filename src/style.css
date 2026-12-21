@@ -305,7 +305,7 @@ button {
 }
 
 .lead {
-  max-width: 570px;
+  max-width: 612px;
   margin: 26px 0 26px;
   color: var(--muted);
   font-size: clamp(14px, 1.14vw, 17px);
@@ -318,6 +318,7 @@ button {
   flex-wrap: wrap;
   gap: 14px;
   margin-bottom: 22px;
+  max-width: 700px;
 }
 
 .btn {
@@ -407,12 +408,34 @@ button {
   font-size: 21px;
 }
 
+.mode-actions .btn {
+  flex: 1 1 0;
+  min-width: 0;
+  max-width: 225px;
+  padding: 14px 46px 14px 18px;
+}
+
+.mode-actions .btn-arrow {
+  right: 16px;
+  font-size: 26px;
+}
+
+.mode-actions .btn-title {
+  font-size: 23px;
+  letter-spacing: 0.04em;
+}
+
+.mode-actions .btn-kicker {
+  font-size: 9px;
+  letter-spacing: 0.13em;
+}
+
 .settings {
   display: flex;
   flex-direction: column;
   gap: 11px;
   margin-bottom: 20px;
-  max-width: 580px;
+  max-width: 620px;
 }
 
 .setting-row {
@@ -785,14 +808,49 @@ kbd {
 }
 
 #objective-list.hidden,
-#tutorial-panel.hidden {
+#tutorial-panel.hidden,
+#aim-panel.hidden {
   display: none;
 }
 
-.tutorial-panel {
+.tutorial-panel,
+.aim-panel {
   display: flex;
   flex-direction: column;
   gap: 10px;
+}
+
+.aim-panel {
+  gap: 7px;
+}
+
+.aim-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 14px;
+  padding: 2px 0;
+  border-bottom: 1px solid rgba(137, 226, 222, 0.08);
+}
+
+.aim-row span {
+  color: var(--dim);
+  font-size: 11px;
+  letter-spacing: 0.04em;
+}
+
+.aim-row b {
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 600;
+  text-align: right;
+}
+
+.aim-note {
+  margin-top: 2px;
+  color: var(--dim);
+  font-size: 11px;
+  line-height: 1.45;
 }
 
 .tutorial-list {
@@ -872,6 +930,11 @@ kbd {
 
 .tutorial-steps li {
   margin-bottom: 3px;
+}
+
+.tutorial-steps li.active {
+  color: var(--cyan);
+  font-weight: 600;
 }
 
 .tutorial-steps:empty {
@@ -1087,6 +1150,11 @@ kbd {
 @keyframes feedIn {
   from { opacity: 0; transform: translateX(10px); }
   to { opacity: 1; transform: translateX(0); }
+}
+
+.weapon-panel.aim-mode #ammo-row-missile,
+.weapon-panel.aim-mode #ammo-row-flare {
+  display: none;
 }
 
 .weapon-panel {
@@ -1589,5 +1657,13 @@ kbd {
   *::after {
     animation-duration: 0.001s !important;
     transition-duration: 0.001s !important;
+  }
+}
+
+
+@media (max-width: 700px) {
+  .mode-actions .btn {
+    flex-basis: 100%;
+    max-width: none;
   }
 }

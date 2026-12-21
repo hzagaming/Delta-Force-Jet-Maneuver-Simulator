@@ -1,6 +1,7 @@
 export const SITES = [
   { key: 'base', x: 0, z: 5400, radius: 1250, feather: 650, height: 32 },
   { key: 'city', x: 2500, z: 1800, radius: 860, feather: 520, height: 55 },
+  { key: 'range', x: 0, z: 2400, radius: 600, feather: 380, height: 90 },
   { key: 'samA', x: -1750, z: -2100, radius: 260, feather: 240, height: 120 },
   { key: 'samB', x: 1720, z: -2580, radius: 260, feather: 240, height: 146 },
   { key: 'radar', x: -120, z: -3520, radius: 440, feather: 360, height: 164 },
@@ -63,31 +64,31 @@ export const HOVER = {
 export const MANEUVERS = [
   {
     key: 'Digit1', id: 'loop', label: '筋斗', hint: '拉起完成 360° 内筋斗', minClearance: 450,
-    steps: ['按住拉杆，让机头连续上仰', '越过顶点后继续拉杆', '机头回到地平线、机翼水平后改平'],
+    steps: ['按住拉杆，让机头连续上仰', '越过顶点后继续拉杆', '机头回到地平线、机翼水平后改平'], phaseStep: { 0: 0, 99: 2 },
   },
   {
     key: 'Digit2', id: 'immelmann', label: '因麦曼', hint: '半筋斗 + 半滚转改出', minClearance: 450,
-    steps: ['拉起完成半个筋斗，直到机头向后、倒飞', '保持高度，滚转 180° 改平', '检查机翼水平与反向航向'],
+    steps: ['拉起完成半个筋斗，直到机头向后、倒飞', '保持高度，滚转 180° 改平', '检查机翼水平与反向航向'], phaseStep: { 0: 0, 1: 1, 99: 2 },
   },
   {
     key: 'Digit3', id: 'splits', label: '破S', hint: '半滚倒转 + 半筋斗改出', minClearance: 1000,
-    steps: ['滚转 180° 进入倒飞', '拉杆完成向下的半个筋斗', '机翼水平改出，注意剩余高度'],
+    steps: ['滚转 180° 进入倒飞', '拉杆完成向下的半个筋斗', '机翼水平改出，注意剩余高度'], phaseStep: { 0: 0, 1: 1, 99: 2 },
   },
   {
     key: 'Digit4', id: 'roll', label: '横滚', hint: '绕纵轴完成 360° 滚转', minClearance: 250,
-    steps: ['保持接近水平飞行', '持续滚转至 360°', '滚转结束后回正机翼'],
+    steps: ['保持接近水平飞行', '持续滚转至 360°', '滚转结束后回正机翼'], phaseStep: { 0: 1, 99: 2 },
   },
   {
     key: 'Digit5', id: 'break', label: '急转规避', hint: '压坡度完成 90° 大过载转向', minClearance: 400,
-    steps: ['压坡度约 70°，保持速度', '持续拉杆完成约 90° 转向', '反向滚转，改平机翼'],
+    steps: ['压坡度约 70°，保持速度', '持续拉杆完成约 90° 转向', '反向滚转，改平机翼'], phaseStep: { 0: 0, 1: 1, 99: 2 },
   },
   {
     key: 'Digit6', id: 'highyoyo', label: '高悠悠', hint: '压坡度拉起，用高度换取转弯角度', minClearance: 500,
-    steps: ['压坡度进入转弯', '拉杆爬升，用高度换取角度并减小逼近率', '滚转改平，推杆回到目标后方'],
+    steps: ['压坡度进入转弯', '拉杆爬升，用高度换取角度并减小逼近率', '滚转改平，推杆回到目标后方'], phaseStep: { 0: 0, 1: 1, 2: 2, 99: 2 },
   },
   {
     key: 'Digit7', id: 'lowyoyo', label: '低悠悠', hint: '压坡度推杆，下降换取速度与角度', minClearance: 650,
-    steps: ['压坡度进入转弯', '推杆下降，用高度换取速度和内侧切入', '拉起改平，重新接近目标'],
+    steps: ['压坡度进入转弯', '推杆下降，用高度换取速度和内侧切入', '拉起改平，重新接近目标'], phaseStep: { 0: 0, 1: 1, 2: 2, 99: 2 },
   },
 ];
 
@@ -135,6 +136,29 @@ export const FLARE = {
   life: 3.4,
   decoyRadius: 420,
   decoyChance: 0.72,
+};
+
+export const PRACTICE = {
+  site: 'range',
+  ammo: { gun: 600, missiles: 0, rockets: 16, flares: 0 },
+  waveDelay: 2.6,
+  drones: [
+    { x: -300, z: 3000, y: 1180, orbitRadius: 160, orbitSpeed: 0.34, phase: 0.2 },
+    { x: 380, z: 2500, y: 1320, orbitRadius: 180, orbitSpeed: -0.27, phase: 2.1 },
+    { x: -220, z: 2150, y: 1080, orbitRadius: 150, orbitSpeed: 0.3, phase: 4.0 },
+    { x: 320, z: 1820, y: 1220, orbitRadius: 170, orbitSpeed: -0.23, phase: 5.2 },
+  ],
+  grounds: [
+    { x: -280, z: 2880 },
+    { x: 280, z: 2740 },
+    { x: -150, z: 2370 },
+    { x: 160, z: 2210 },
+  ],
+  droneHealth: 70,
+  groundHealth: 110,
+  droneRadius: 16,
+  groundRadius: 22,
+  groundHeight: 16,
 };
 
 export const ENEMY = {

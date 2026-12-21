@@ -11,10 +11,10 @@ import { Wingman } from './wingman.js';
 import { CameraController } from './camera.js';
 import { HUD } from '../ui/hud.js';
 import { UI } from '../ui/ui.js';
-import { MANEUVERS, PLAYER } from './constants.js';
+import { MANEUVERS, PLAYER, PRACTICE } from './constants.js';
 import { PLAYER_LOADOUTS, DEFAULT_PLAYER_LOADOUT, getPlayerLoadout } from './fleet.js';
 
-const SETTINGS_KEY = 'df-jet-maneuver-settings-v1';
+const SETTINGS_KEY = 'df-jet-maneuver-settings-v2';
 const SHOWCASE_CENTER = new THREE.Vector3(1500, 0, 2100);
 const _showcaseNext = new THREE.Vector3();
 const _showcaseDummy = new THREE.PerspectiveCamera();
@@ -112,6 +112,7 @@ export class Game {
       variant: 'showcase',
       aircraft: loadout.aircraft,
       showMissiles: loadout.showMissiles,
+      rocketPods: loadout.rocketPods || 0,
     });
     this.showcaseGroup = this.showcaseParts.group;
     this.showcaseGroup.visible = true;
@@ -384,7 +385,7 @@ export class Game {
   }
 
   startMission(mode) {
-    this.mode = mode === 'free' ? 'free' : 'combat';
+    this.mode = mode === 'free' ? 'free' : mode === 'aim' ? 'aim' : 'combat';
     this.score = 0;
     this.elapsed = 0;
     this.lives = this.mode === 'combat' ? PLAYER.lives : Infinity;
@@ -401,7 +402,8 @@ export class Game {
     this.playerTarget.health = this.player.health;
     this.mission.start(this.mode);
     this.wingman.reset();
-    this.wingman.show(true);
+    this.wingman.show(this.mode !== 'aim');
+    if (this.mode === 'aim') this._applyPracticeAmmo();
     this.weapons.autoSelectTarget();
 
     this.cameras.mode = 'chase';
@@ -418,6 +420,9 @@ export class Game {
     if (this.mode === 'combat') {
       this.ui.banner('SORTIE 01 · 制空作战', '夺取制空权', '击落 8 架敌机（含 2 架 F-45A），摧毁 2 个防空阵地与 1 座雷达站', 3800);
       this.ui.radio('指挥中心：僚机 F-45A 已就位，敌机正在接近。');
+    } else if (this.mode === 'aim') {
+      this.ui.banner('GUNNERY RANGE', '瞄准练习', '30mm 机炮 × 600 · 火箭弹 × 16 · T 切换靶标', 3200);
+      this.ui.radio('靶场已就绪：30mm 机炮和 16 发火箭弹。清空靶标后自动补充。');
     } else {
       this.ui.banner('FLIGHT ACADEMY', '机动教学', '按 1–7 演示机动，按 0 取消；其他时候可自由飞行', 3200);
       this.ui.radio('训练空域已开放：按 1–7 演示机动，按 F 悬停。');
@@ -563,6 +568,7 @@ export class Game {
     this.player.reset();
     this.player.show(true);
     this.wingman.reset();
+    if (this.mode === 'aim') this._applyPracticeAmmo();
     this.playerTarget.alive = true;
     this.playerTarget.health = this.player.health;
     this.state = 'playing';
@@ -570,7 +576,17 @@ export class Game {
     this.input.enable(true);
     this.weapons.autoSelectTarget();
     this.ui.hideRespawn();
-    this.ui.radio(this.mode === 'combat' ? '重新部署完成，继续行动。' : '重新部署完成。');
+    this.ui.radio(this.mode === 'combat' ? '重新部署完成，继续行动。'
+      : this.mode === 'aim' ? '重新部署完成，继续瞄准练习。' : '重新部署完成。');
+  }
+
+  _applyPracticeAmmo() {
+    this.player.ammo = { ...PRACTICE.ammo };
+    for (const missile of this.player.parts.missiles) missile.visible = false;
+  }
+
+  refillPracticeAmmo() {
+    if (this.mode === 'aim') this._applyPracticeAmmo();
   }
 
   radio(text) {
@@ -587,11 +603,14 @@ export class Game {
     if (target?.kind === 'jet') {
       text = label ? `${label}  +${points}` : `击落 ${target.name}${sourceName ? ' · ' + sourceName : ''}  +${points}`;
     } else if (target) {
-      const verb = target.kind === 'sam' ? '摧毁防空阵地' : '摧毁雷达站';
+      const verb = target.kind === 'sam' ? '摧毁防空阵地'
+        : target.kind === 'radar' ? '摧毁雷达站'
+          : target.kind === 'drone' ? '击落靶机' : '摧毁地面靶';
       text = `${verb}${sourceName ? ' · ' + sourceName : ''}  +${points}`;
     } else {
       text = label || `战果确认  +${points}`;
     }
-    this.ui.killFeed(text, target?.kind === 'jet' ? '' : 'warn');
+    const practice = target?.kind === 'drone' || target?.kind === 'ground';
+    this.ui.killFeed(text, target?.kind === 'jet' || practice ? '' : 'warn');
   }
 }

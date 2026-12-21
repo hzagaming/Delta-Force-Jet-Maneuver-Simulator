@@ -55,6 +55,146 @@ function makeLabelTexture(text, color) {
   return texture;
 }
 
+let afterburnerGlowTexture = null;
+
+function getAfterburnerGlowTexture() {
+  if (afterburnerGlowTexture) return afterburnerGlowTexture;
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = 128;
+  const ctx = canvas.getContext('2d');
+  const gradient = ctx.createRadialGradient(64, 64, 0, 64, 64, 62);
+  gradient.addColorStop(0, 'rgba(255,255,255,1)');
+  gradient.addColorStop(0.25, 'rgba(255,243,220,0.95)');
+  gradient.addColorStop(0.5, 'rgba(255,190,110,0.55)');
+  gradient.addColorStop(1, 'rgba(255,110,35,0)');
+  ctx.fillStyle = gradient;
+  ctx.fillRect(0, 0, 128, 128);
+  afterburnerGlowTexture = new THREE.CanvasTexture(canvas);
+  afterburnerGlowTexture.colorSpace = THREE.SRGBColorSpace;
+  afterburnerGlowTexture.anisotropy = 2;
+  return afterburnerGlowTexture;
+}
+
+function addAfterburnerVfx(flameGroup, radius, length) {
+  const glow = new THREE.Sprite(new THREE.SpriteMaterial({
+    map: getAfterburnerGlowTexture(),
+    color: 0xffc58a,
+    transparent: true,
+    opacity: 0,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+    toneMapped: false,
+  }));
+  glow.position.z = 0.25;
+  glow.visible = false;
+  glow.renderOrder = 2;
+  flameGroup.add(glow);
+
+  const diamonds = [];
+  for (let i = 0; i < 3; i++) {
+    const material = new THREE.MeshBasicMaterial({
+      color: 0xccecff,
+      transparent: true,
+      opacity: 0.7,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+      toneMapped: false,
+    });
+    const diamond = new THREE.Mesh(new THREE.OctahedronGeometry(radius * 0.2, 0), material);
+    diamond.position.z = length * (0.18 + i * 0.17);
+    diamond.scale.set(1, 1, 1.6);
+    diamond.visible = false;
+    diamond.renderOrder = 5;
+    flameGroup.add(diamond);
+    diamonds.push(diamond);
+  }
+
+  return { glow, glowScale: radius * 7.2, diamonds };
+}
+
+function addF45ARocketPod(group, side, materials) {
+  const pod = new THREE.Group();
+  pod.name = 'rocket-pod';
+  pod.position.set(side * 3.25, -1.34, 2.55);
+
+  const body = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.25, 2.2, 12), materials.wing);
+  body.rotation.x = Math.PI / 2;
+  pod.add(body);
+  const front = new THREE.Mesh(new THREE.CylinderGeometry(0.262, 0.262, 0.08, 12), materials.dark);
+  front.rotation.x = Math.PI / 2;
+  front.position.z = -1.08;
+  pod.add(front);
+  const band = new THREE.Mesh(new THREE.CylinderGeometry(0.258, 0.258, 0.14, 12), materials.accent);
+  band.rotation.x = Math.PI / 2;
+  band.position.z = 0.1;
+  pod.add(band);
+
+  for (let i = 0; i < 8; i++) {
+    const angle = (i / 8) * TAU;
+    const tip = new THREE.Mesh(new THREE.ConeGeometry(0.05, 0.26, 8), materials.accent);
+    tip.rotation.x = -Math.PI / 2;
+    tip.position.set(Math.cos(angle) * 0.14, Math.sin(angle) * 0.14, -1.24);
+    pod.add(tip);
+  }
+
+  const pylon = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.36, 0.9), materials.dark);
+  pylon.position.set(0, 0.43, 0.15);
+  pod.add(pylon);
+
+  group.add(pod);
+  return pod;
+}
+
+function addF45ADetails(group, config, materials, rocketPods) {
+  const pilot = new THREE.Group();
+  const helmet = new THREE.Mesh(new THREE.SphereGeometry(0.17, 14, 12), materials.wing);
+  helmet.position.set(0, 0.34, -3.02);
+  const visor = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.09, 0.07), materials.dark);
+  visor.position.set(0, 0.35, -3.17);
+  const torso = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.19, 0.2), materials.dark);
+  torso.position.set(0, 0.06, -2.8);
+  const headrest = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.34, 0.1), materials.dark);
+  headrest.position.set(0, 0.24, -2.6);
+  pilot.add(helmet, visor, torso, headrest);
+  group.add(pilot);
+
+  const pitot = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 0.65, 6), materials.dark);
+  pitot.rotation.x = Math.PI / 2;
+  pitot.position.set(0, -0.888, -8.55);
+  group.add(pitot);
+
+  const gun = new THREE.Group();
+  const housing = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.22, 1.15), materials.dark);
+  housing.position.set(0.3, -1.37, -4.88);
+  const top = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.09, 0.9), materials.skin);
+  top.position.set(0.3, -1.25, -4.84);
+  const barrel = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.075, 1.5, 8), materials.dark);
+  barrel.rotation.x = Math.PI / 2;
+  barrel.position.set(0.3, -1.39, -5.88);
+  const muzzleRing = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 0.16, 8), materials.dark);
+  muzzleRing.rotation.x = Math.PI / 2;
+  muzzleRing.position.set(0.3, -1.39, -6.57);
+  gun.add(housing, top, barrel, muzzleRing);
+  group.add(gun);
+  const gunMuzzle = new THREE.Object3D();
+  gunMuzzle.position.set(0.3, -1.39, -6.67);
+  group.add(gunMuzzle);
+
+  for (let i = 0; i < 12; i++) {
+    const angle = (i / 12) * TAU;
+    const petal = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.1, 0.44), materials.dark);
+    petal.position.set(Math.cos(angle) * 0.56, -0.94 + Math.sin(angle) * 0.56, 8.1);
+    petal.rotation.z = angle;
+    group.add(petal);
+  }
+
+  const pods = [];
+  for (let i = 0; i < Math.min(2, rocketPods); i++) {
+    pods.push(addF45ARocketPod(group, i === 0 ? -1 : 1, materials));
+  }
+  return { gunMuzzle, rocketPods: pods };
+}
+
 function wingGeometry(points, thickness, mirror = false) {
   let pts = mirror ? points.map(([x, z]) => [-x, z]).reverse() : points.slice();
   const shape = new THREE.Shape();
@@ -260,8 +400,9 @@ function createProceduralJetModel({ variant = 'player', showMissiles = true } = 
     const inner = addMesh(flameGroup, innerGeo, flameInnerMat);
     outer.renderOrder = 3;
     inner.renderOrder = 4;
+    const vfx = addAfterburnerVfx(flameGroup, 0.32, 3.0);
     group.add(flameGroup);
-    afterburners.push({ group: flameGroup, outer, inner });
+    afterburners.push({ group: flameGroup, outer, inner, ...vfx });
   }
 
   // Nav lights
@@ -348,6 +489,7 @@ const GLB_AIRFRAMES = {
     rotationY: 0,
     position: [0, -0.81 * 1.1, 0],
     cockpitOffset: { x: 0, y: 0.35, z: -4.1 },
+    glassOpacity: 0.52,
     axesLength: 25,
     navLights: { red: [-6.35, -0.85, 3.7], green: [6.35, -0.85, 3.7] },
     nozzles: [
@@ -409,8 +551,9 @@ function addGlbAfterburners(group, config, materials) {
     const inner = addMesh(flameGroup, innerGeo, materials.flameInner);
     outer.renderOrder = 3;
     inner.renderOrder = 4;
+    const vfx = addAfterburnerVfx(flameGroup, nozzle.radius, nozzle.length);
     group.add(flameGroup);
-    afterburners.push({ group: flameGroup, outer, inner });
+    afterburners.push({ group: flameGroup, outer, inner, ...vfx });
   }
   return afterburners;
 }
@@ -435,13 +578,14 @@ const AIRFRAME_MISSILE_MOUNTS = {
   f45a: [],
 };
 
-function createGlbJetModel({ variant, showMissiles, airframeKey }) {
+function createGlbJetModel({ variant, showMissiles, airframeKey, rocketPods = 0 }) {
   const config = GLB_AIRFRAMES[airframeKey];
   if (!config) return null;
   const template = jetTemplates[config.template];
   if (!template) return null;
   const palette = VARIANTS[variant] || VARIANTS.player;
   const materials = createGlbMaterials(palette);
+  if (config.glassOpacity != null) materials.glass.opacity = config.glassOpacity;
   const group = new THREE.Group();
   group.name = `${variant}-jet`;
   const root = template.clone(true);
@@ -459,6 +603,10 @@ function createGlbJetModel({ variant, showMissiles, airframeKey }) {
     object.receiveShadow = true;
   });
   group.add(root);
+
+  const details = airframeKey === 'f45a'
+    ? addF45ADetails(group, config, materials, rocketPods)
+    : { gunMuzzle: null, rocketPods: [] };
 
   const afterburners = addGlbAfterburners(group, config, materials);
   addGlbNavLights(group, config, materials);
@@ -478,14 +626,17 @@ function createGlbJetModel({ variant, showMissiles, airframeKey }) {
   return {
     group, variant, palette, materials, airframe: airframeKey,
     modelRoot: root, afterburners, elevators: [], ailerons: [], missiles,
+    gunMuzzle: details.gunMuzzle, rocketPods: details.rocketPods,
     canopy: null, fins: [], axes, cockpitOffset: config.cockpitOffset,
   };
 }
 
-export function createJetModel({ variant = 'player', showMissiles = true, aircraft = null } = {}) {
+export function createJetModel({
+  variant = 'player', showMissiles = true, aircraft = null, rocketPods = 0,
+} = {}) {
   const airframeKey = aircraft || VARIANT_AIRFRAME[variant] || 'f45a';
   if (GLB_AIRFRAMES[airframeKey]) {
-    const model = createGlbJetModel({ variant, showMissiles, airframeKey });
+    const model = createGlbJetModel({ variant, showMissiles, airframeKey, rocketPods });
     if (model) return model;
   }
   return createProceduralJetModel({ variant, showMissiles });
@@ -539,16 +690,29 @@ function createAxesGroup(length = 26) {
 export function animateJetModel(parts, state, time) {
   const { throttle = 0, afterburner = false, pitch = 0, roll = 0 } = state || {};
   const ab = afterburner ? 1 : 0;
-  const base = 0.22 + throttle * 0.52 + ab * 0.95;
+  const base = 0.22 + throttle * 0.52 + ab * 1.18;
   parts.afterburners.forEach((flame, index) => {
     const flicker = 0.92 + 0.06 * Math.sin(time * 43 + index * 2.4) + 0.04 * Math.sin(time * 71 + index * 1.1);
     const visible = throttle > 0.08;
     flame.outer.visible = visible;
     flame.inner.visible = visible;
-    flame.outer.scale.set(1 + ab * 0.12, 1 + ab * 0.12, Math.max(0.05, base * 0.85 * flicker));
-    flame.inner.scale.set(1, 1, Math.max(0.05, base * 0.62 * flicker));
-    flame.outer.material.opacity = 0.08 + throttle * 0.2 + ab * 0.26;
-    flame.inner.material.opacity = 0.16 + throttle * 0.3;
+    flame.outer.scale.set(1 + ab * 0.18, 1 + ab * 0.18, Math.max(0.05, base * 0.9 * flicker));
+    flame.inner.scale.set(1, 1, Math.max(0.05, base * 0.66 * flicker));
+    flame.outer.material.opacity = 0.08 + throttle * 0.2 + ab * 0.3;
+    flame.inner.material.opacity = 0.16 + throttle * 0.3 + ab * 0.1;
+    if (flame.glow) {
+      flame.glow.visible = ab > 0.02;
+      flame.glow.scale.setScalar(flame.glowScale * (0.8 + 0.55 * ab) * (0.94 + 0.06 * Math.sin(time * 51 + index)));
+      flame.glow.material.opacity = ab * 0.72;
+    }
+    if (flame.diamonds) {
+      const pulse = 0.9 + 0.1 * Math.sin(time * 37 + index * 1.9);
+      for (const diamond of flame.diamonds) {
+        diamond.visible = ab > 0.08;
+        diamond.scale.set(1, 1, (1.5 + 0.7 * ab) * pulse);
+        diamond.material.opacity = ab * (0.55 + 0.25 * pulse);
+      }
+    }
   });
   const bank = pitch * -0.25;
   for (const elevator of parts.elevators) elevator.rotation.x = bank;

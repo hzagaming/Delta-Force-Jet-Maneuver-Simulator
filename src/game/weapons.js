@@ -69,7 +69,7 @@ export class Weapons {
     this.warnTimer = 0;
     this.incomingCount = 0;
     this.ccip = null;
-    this.stats = { shots: 0, hits: 0 };
+    this.stats = { shots: 0, hits: 0, rocketShots: 0, rocketHits: 0 };
     this.time = 0;
     this.missileSide = 1;
     this.rocketSide = 1;
@@ -103,7 +103,7 @@ export class Weapons {
     this.warnTimer = 0;
     this.incomingCount = 0;
     this.ccip = null;
-    if (!keepStats) this.stats = { shots: 0, hits: 0 };
+    if (!keepStats) this.stats = { shots: 0, hits: 0, rocketShots: 0, rocketHits: 0 };
   }
 
   get mission() {
@@ -148,47 +148,71 @@ export class Weapons {
     this.updateIncomingWarning(dt);
   }
 
+  isPracticeTarget(target) {
+    return target?.kind === 'drone' || target?.kind === 'ground';
+  }
+
+  getPracticeTargets() {
+    return this.mission.getTargets().filter((t) => t.alive && this.isPracticeTarget(t));
+  }
+
   getAirTargets() {
     return this.mission.getTargets().filter((t) => t.alive && t.kind === 'jet');
   }
 
   autoSelectTarget() {
-    const air = this.getAirTargets();
-    if (!air.length) {
+    const aimMode = this.game.mode === 'aim';
+    const targets = aimMode ? this.getPracticeTargets() : this.getAirTargets();
+    if (!targets.length) {
       this.selectedTarget = null;
       this.lockProgress = 0;
+      this.locked = false;
       return;
     }
     const player = this.player;
-    air.sort((a, b) => a.position.distanceToSquared(player.position) - b.position.distanceToSquared(player.position));
-    const inFront = air.find((t) => {
+    targets.sort((a, b) => a.position.distanceToSquared(player.position) - b.position.distanceToSquared(player.position));
+    const inFront = targets.find((t) => {
       _aim.copy(t.position).sub(player.position).normalize();
       return _aim.dot(player.forward) > 0.35;
     });
-    this.selectedTarget = inFront || air[0];
+    this.selectedTarget = inFront || targets[0];
     this.lockProgress = 0;
     this.locked = false;
   }
 
   cycleTarget() {
-    const air = this.getAirTargets();
-    if (!air.length) {
+    const aimMode = this.game.mode === 'aim';
+    const targets = aimMode ? this.getPracticeTargets() : this.getAirTargets();
+    if (!targets.length) {
       this.selectedTarget = null;
       return;
     }
-    air.sort((a, b) => a.position.distanceToSquared(this.player.position) - b.position.distanceToSquared(this.player.position));
-    const index = air.indexOf(this.selectedTarget);
-    this.selectedTarget = air[(index + 1) % air.length];
+    targets.sort((a, b) => a.position.distanceToSquared(this.player.position) - b.position.distanceToSquared(this.player.position));
+    const index = targets.indexOf(this.selectedTarget);
+    this.selectedTarget = targets[(index + 1) % targets.length];
     this.lockProgress = 0;
     this.locked = false;
   }
 
   updateLock(dt) {
+    if (this.game.mode === 'aim') {
+      if (!this.selectedTarget || !this.selectedTarget.alive || !this.isPracticeTarget(this.selectedTarget)) {
+        this.autoSelectTarget();
+      }
+      this.lockProgress = 0;
+      this.locked = false;
+      return;
+    }
     const player = this.player;
     const target = this.selectedTarget;
     if (!target || !target.alive || target.kind !== 'jet') {
       this.selectedTarget = null;
       this.autoSelectTarget();
+      this.lockProgress = 0;
+      this.locked = false;
+      return;
+    }
+    if (player.ammo.missiles <= 0) {
       this.lockProgress = 0;
       this.locked = false;
       return;
@@ -245,7 +269,9 @@ export class Weapons {
     player.ammo.gun--;
     this.stats.shots++;
 
-    _origin.copy(player.position).addScaledVector(player.forward, 10);
+    const muzzle = player.parts.gunMuzzle;
+    if (muzzle) muzzle.getWorldPosition(_origin);
+    else _origin.copy(player.position).addScaledVector(player.forward, 10);
     const spread = GUN.spread;
     _dir.copy(player.forward)
       .addScaledVector(player.right, randRange(-spread, spread))
@@ -267,17 +293,18 @@ export class Weapons {
     let hitPoint = null;
     if (hitTarget) {
       hitPoint = new THREE.Vector3().copy(_origin).addScaledVector(_dir, hitDist);
-      const damage = hitTarget.kind === 'jet' ? GUN.damageAir : GUN.damageGround;
+      const aerial = hitTarget.kind === 'jet' || hitTarget.kind === 'drone';
+      const damage = aerial ? GUN.damageAir : GUN.damageGround;
       const killed = this.mission.damageTarget(hitTarget, damage, 'gun', hitPoint);
       this.stats.hits++;
-      this.effects.hitSpark(hitPoint, hitTarget.kind === 'jet' ? 0xffd27a : 0xffe2b0);
+      this.effects.hitSpark(hitPoint, aerial ? 0xffd27a : 0xffe2b0);
       player.hitMarker = Math.max(player.hitMarker, 0.14);
       if (killed) player.killMarker = 0.85;
       if (this.hitSoundTimer <= 0) {
         this.sound.hit();
         this.hitSoundTimer = 0.09;
       }
-      if (hitTarget.kind !== 'jet') this.effects.impactDust(hitPoint);
+      if (hitTarget.kind !== 'jet' && hitTarget.kind !== 'drone') this.effects.impactDust(hitPoint);
     }
 
     this.effects.playerTracers.fire(_origin, _dir, {
@@ -287,6 +314,16 @@ export class Weapons {
     });
     this.sound.gun();
     player.extraShake = Math.min(1, player.extraShake + 0.055);
+    if (muzzle) {
+      this.effects.glowPuff(_origin, {
+        life: 0.06,
+        size0: 1.2,
+        size1: 4.2,
+        color: 0xffd79a,
+        alpha: 0.72,
+        fade: 2.6,
+      });
+    }
   }
 
   tryFireMissile() {
@@ -326,13 +363,21 @@ export class Weapons {
     if (this.rocketCooldown > 0 || player.ammo.rockets <= 0) return;
     this.rocketCooldown = 1 / ROCKET.fireRate;
     player.ammo.rockets--;
+    this.stats.rocketShots++;
     this.rocketSide *= -1;
     const group = createRocketModel();
     this.scene.add(group);
-    group.position.copy(player.position)
-      .addScaledVector(player.forward, 2)
-      .addScaledVector(player.right, this.rocketSide * 2.25)
-      .addScaledVector(player.up, -0.15);
+    const pods = player.parts.rocketPods;
+    if (pods?.length) {
+      const pod = pods[this.rocketSide > 0 ? Math.min(1, pods.length - 1) : 0] || pods[0];
+      pod.getWorldPosition(group.position);
+      group.position.addScaledVector(player.forward, 1.1);
+    } else {
+      group.position.copy(player.position)
+        .addScaledVector(player.forward, 2)
+        .addScaledVector(player.right, this.rocketSide * 2.25)
+        .addScaledVector(player.up, -0.15);
+    }
     _aim.copy(player.forward)
       .addScaledVector(player.right, randRange(-0.006, 0.006))
       .addScaledVector(player.up, randRange(-0.006, 0.006))
@@ -412,15 +457,18 @@ export class Weapons {
     this.sound.explosion(0.7);
     const player = this.player;
     const targets = this.mission.getTargets();
+    let hitAny = false;
     for (const target of targets) {
       if (!target.alive) continue;
       const dist = target.position.distanceTo(position);
       if (dist < target.radius + ROCKET.blastRadius) {
+        hitAny = true;
         const falloff = clamp(1 - Math.max(0, dist - target.radius) / ROCKET.blastRadius, 0.35, 1);
         const killed = this.mission.damageTarget(target, ROCKET.damage * falloff, 'rocket', position);
         if (killed && player.alive) player.killMarker = 0.85;
       }
     }
+    if (hitAny) this.stats.rocketHits++;
     if (player.alive) player.hitMarker = Math.max(player.hitMarker, 0.14);
   }
 

@@ -65,6 +65,7 @@ export class PlayerAircraft {
       variant: 'player',
       aircraft: this.loadout.aircraft,
       showMissiles: this.loadout.showMissiles,
+      rocketPods: this.loadout.rocketPods || 0,
     });
     this.root.add(parts.group);
     this.parts = parts;
@@ -264,8 +265,8 @@ export class PlayerAircraft {
       splits: ['半滚倒转', '半筋斗'],
       roll: ['横滚'],
       break: ['压坡度', '急转'],
-      highyoyo: ['压坡度', '拉起爬升'],
-      lowyoyo: ['压坡度', '推杆下降'],
+      highyoyo: ['压坡度', '拉起爬升', '推杆改平'],
+      lowyoyo: ['压坡度', '推杆下降', '拉起改平'],
     };
     return labels[m.id]?.[m.phase] ?? '';
   }
@@ -337,9 +338,15 @@ export class PlayerAircraft {
       case 'lowyoyo':
         if (m.phase === 0) {
           c.roll = 1;
-        } else {
-          c.roll = clamp((0.85 - this.attitude.bank) * 2.2, -0.6, 0.6);
+        } else if (m.phase === 1) {
+          const targetBank = m.id === 'highyoyo' ? 0.85 : 0.45;
+          c.roll = clamp((targetBank - this.attitude.bank) * 2.2, -0.6, 0.6);
           c.pitch = m.id === 'highyoyo' ? 1 : -1;
+          c.yaw = m.id === 'lowyoyo' ? 1 : 0.15;
+        } else if (m.phase === 2) {
+          c.roll = clamp(-this.attitude.bank * 2.4, -1, 1);
+          const desiredVy = clamp((m.startAltitude - this.position.y) * 0.5, -120, 120);
+          c.pitch = clamp((desiredVy - this.velocity.y) * 0.012, -0.9, 0.9);
         }
         break;
       default:
@@ -360,8 +367,8 @@ export class PlayerAircraft {
     }
     if (m.phase === 99) {
       if (
-        Math.abs(this.attitude.bank) < 0.09 && Math.abs(this.attitude.pitch) < 0.11 &&
-        Math.abs(this.rollRate) < 0.2 && Math.abs(this.pitchRate) < 0.2
+        Math.abs(this.attitude.bank) < 0.035 && Math.abs(this.attitude.pitch) < 0.04 &&
+        Math.abs(this.rollRate) < 0.15 && Math.abs(this.pitchRate) < 0.15
       ) this._endManeuver('complete');
       return;
     }
@@ -407,7 +414,7 @@ export class PlayerAircraft {
       case 'lowyoyo': {
         const high = m.id === 'highyoyo';
         if (m.phase === 0) {
-          if (this.attitude.bank >= 0.85) {
+          if (this.attitude.bank >= (high ? 0.85 : 0.55)) {
             m.phase = 1;
             m.turnStartHeading = this.attitude.heading;
           }
@@ -416,7 +423,13 @@ export class PlayerAircraft {
           const changedAltitude = high
             ? this.position.y - m.startAltitude >= 80
             : m.startAltitude - this.position.y >= 80;
-          if (turned && changedAltitude) m.phase = 99;
+          if (turned && changedAltitude) m.phase = 2;
+        } else if (m.phase === 2) {
+          if (
+            Math.abs(this.position.y - m.startAltitude) < 30 &&
+            Math.abs(this.velocity.y) < 18 &&
+            Math.abs(this.attitude.pitch) < 0.35
+          ) m.phase = 99;
         }
         break;
       }

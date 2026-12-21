@@ -17,7 +17,8 @@
   approximation created for this project. It is not an official Delta Force asset
   and was not extracted from the game client. It is provided under the project's
   MIT license. Material names and intended usage are documented in
-  `src/assets/README.md`.
+  `src/assets/README.md`. Runtime overlays add the 30mm cannon, rocket pods,
+  pilot/canopy details, pitot, nozzle petals, and afterburner glow.
 
 The project is a non-commercial, unofficial fan-made training simulation and is not
 affiliated with or endorsed by Tencent, Team Jade, or the Delta Force franchise.
