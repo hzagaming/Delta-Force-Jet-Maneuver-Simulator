@@ -497,6 +497,18 @@ button {
   font-weight: 700;
 }
 
+.aircraft-control {
+  flex-wrap: wrap;
+  height: auto;
+}
+
+#aircraft-control button {
+  width: auto;
+  padding: 0 9px;
+  font-size: 11px;
+  white-space: nowrap;
+}
+
 .feature-row {
   display: flex;
   flex-wrap: wrap;
@@ -770,6 +782,100 @@ kbd {
 
 #objective-list li.complete span:last-child {
   color: var(--cyan);
+}
+
+#objective-list.hidden,
+#tutorial-panel.hidden {
+  display: none;
+}
+
+.tutorial-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.tutorial-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px 10px;
+}
+
+.tutorial-panel.lesson-active .tutorial-list {
+  display: none;
+}
+
+.tutorial-list li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 2px 4px;
+  color: var(--ink);
+  font-size: 12px;
+  letter-spacing: 0.02em;
+}
+
+.tutorial-list li .tutorial-key {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 20px;
+  border: 1px solid rgba(172, 228, 226, 0.24);
+  color: var(--muted);
+  font-size: 10px;
+  font-weight: 600;
+}
+
+.tutorial-list li.active {
+  background: var(--cyan-soft);
+  color: var(--cyan);
+}
+
+.tutorial-list li.active .tutorial-key {
+  border-color: var(--cyan);
+  color: var(--cyan);
+}
+
+.tutorial-list li.completed .tutorial-label {
+  color: var(--dim);
+}
+
+.tutorial-list li.completed .tutorial-key {
+  border-color: var(--dim);
+  color: var(--dim);
+}
+
+.tutorial-active {
+  padding-top: 10px;
+  border-top: 1px solid rgba(137, 226, 222, 0.1);
+}
+
+.tutorial-active b {
+  display: block;
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+}
+
+.tutorial-steps {
+  margin: 7px 0 0;
+  padding: 0 0 0 18px;
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.55;
+}
+
+.tutorial-steps li {
+  margin-bottom: 3px;
+}
+
+.tutorial-steps:empty {
+  display: none;
 }
 
 .mission-note {
@@ -1247,6 +1353,10 @@ kbd {
   grid-column: 1 / -1;
 }
 
+.control-group.wide .maneuver-list {
+  grid-column: 1 / -1;
+}
+
 .dialog-actions {
   display: flex;
   flex-wrap: wrap;
@@ -1305,7 +1415,8 @@ kbd {
 
 @media (max-width: 1280px) {
   .menu-main {
-    grid-template-columns: minmax(0, 600px) minmax(220px, 300px);
+    grid-template-columns: minmax(0, 1fr);
+    justify-content: start;
     gap: 26px;
   }
   .menu-side {
@@ -1429,6 +1540,21 @@ kbd {
   .control-group p {
     margin-bottom: 6px;
   }
+}
+
+/* ---------- Monochrome, motion-free UI ---------- */
+
+#ui,
+#hud,
+#cockpit-layer {
+  filter: grayscale(1);
+}
+
+*,
+*::before,
+*::after {
+  animation: none !important;
+  transition: none !important;
 }
 
 @media (max-height: 800px) {

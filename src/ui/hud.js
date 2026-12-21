@@ -340,16 +340,6 @@ export class HUD {
     ctx.strokeStyle = 'rgba(109,245,223,.1)';
     ctx.stroke();
 
-    const sweep = this.time * 1.05;
-    for (let i = 0; i < 7; i++) {
-      const a = sweep - i * 0.09;
-      ctx.strokeStyle = `rgba(109,245,223,${0.22 - i * 0.026})`;
-      ctx.beginPath();
-      ctx.moveTo(cx, cy);
-      ctx.lineTo(cx + Math.cos(a) * r, cy + Math.sin(a) * r);
-      ctx.stroke();
-    }
-
     for (const target of targets) {
       if (!target.alive) continue;
       const dx = target.position.x - player.position.x;
@@ -385,6 +375,28 @@ export class HUD {
         ctx.strokeRect(-7, -7, 14, 14);
       }
       ctx.restore();
+    }
+
+    if (game.wingman?.group?.visible) {
+      const dx = game.wingman.position.x - player.position.x;
+      const dz = game.wingman.position.z - player.position.z;
+      const localRight = dx * cos - dz * sin;
+      const localForward = -dx * sin - dz * cos;
+      if (Math.hypot(localRight, localForward) <= rangeMax) {
+        ctx.save();
+        ctx.translate(
+          cx + (localRight / rangeMax) * r,
+          cy - (localForward / rangeMax) * r,
+        );
+        ctx.fillStyle = C.ink;
+        ctx.strokeStyle = 'rgba(0,0,0,.55)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.arc(0, 0, 2.2, 0, TAU);
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+      }
     }
 
     ctx.fillStyle = C.main;
@@ -531,7 +543,7 @@ export class HUD {
     ctx.textBaseline = 'top';
     ctx.font = font((selected ? 13 : 10) * s, selected ? 600 : 500);
     ctx.fillStyle = selected ? '#ffffff' : target.kind === 'jet' ? 'rgba(255,166,150,1)' : 'rgba(255,213,155,1)';
-    const name = target.kind === 'jet' ? '敌机' : target.kind === 'sam' ? 'SAM' : '雷达站';
+    const name = target.kind === 'jet' ? `敌机 · ${target.aircraftLabel || '战机'}` : target.kind === 'sam' ? 'SAM' : '雷达站';
     ctx.fillText(name, x, y);
     ctx.font = font((selected ? 11 : 9) * s, 500);
     ctx.fillStyle = 'rgba(235,255,253,.86)';
@@ -738,8 +750,7 @@ export class HUD {
     for (let i = 0; i < Math.min(3, warnings.length); i++) {
       const warning = warnings[i];
       const y = cy - 128 * s - i * 36 * s;
-      const alpha = warning.blink ? 0.55 + 0.45 * Math.abs(Math.sin(this.time * 8)) : 1;
-      ctx.globalAlpha = alpha;
+      ctx.globalAlpha = 1;
       ctx.fillStyle = 'rgba(2, 12, 17, 0.62)';
       ctx.fillRect(cx - 118 * s, y - 15 * s, 236 * s, 30 * s);
       ctx.strokeStyle = warning.color;

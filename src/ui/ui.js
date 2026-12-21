@@ -1,5 +1,6 @@
 import { formatTime } from './format.js';
 import { MANEUVERS } from '../game/constants.js';
+import { PLAYER_LOADOUTS } from '../game/fleet.js';
 
 function formatLives(lives) {
   return Number.isFinite(lives) ? `×${Math.max(0, lives)}` : '×∞';
@@ -10,11 +11,16 @@ export class UI {
     this.game = game;
     this.dom = {};
     this.objectiveRows = [];
+    this.tutorialRows = [];
+    this.tutorialMode = false;
+    this.tutorialShownId = null;
+    this.tutorialCompleted = new Set();
     this.radioTimer = null;
     this.bannerTimer = null;
     const ids = [
       'loading', 'screen-menu', 'screen-pause', 'screen-result', 'flight-hud',
       'mission-title', 'mission-mode-chip', 'objective-list', 'mission-note',
+      'tutorial-panel', 'tutorial-list', 'tutorial-active-title', 'tutorial-steps',
       'stat-score', 'stat-time', 'stat-lives', 'radio', 'radio-text',
       'banner', 'banner-kicker', 'banner-title', 'banner-sub',
       'kill-feed', 'health-value', 'health-fill', 'ammo-gun', 'ammo-missile',
@@ -25,6 +31,7 @@ export class UI {
       'btn-combat', 'btn-free', 'btn-mouse', 'btn-resume', 'btn-restart',
       'btn-quit', 'btn-again', 'btn-result-menu', 'cockpit-layer', 'btn-axes',
       'special-status', 'special-title', 'special-sub',
+      'aircraft-control', 'spec-aircraft', 'spec-enemy',
     ];
     for (const id of ids) this.dom[id] = document.getElementById(id);
     this.resultCard = document.querySelector('.result-card');
@@ -46,7 +53,45 @@ export class UI {
       });
     });
 
+    this._buildAircraftControl();
+    this._buildTutorial();
     this._updateSettingsUI();
+  }
+
+  _buildAircraftControl() {
+    const control = this.dom['aircraft-control'];
+    if (!control) return;
+    control.innerHTML = '';
+    for (const loadout of Object.values(PLAYER_LOADOUTS)) {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.dataset.aircraft = loadout.id;
+      button.textContent = loadout.label;
+      button.addEventListener('click', () => {
+        button.blur();
+        this.game.setPlayerLoadout(loadout.id);
+      });
+      control.appendChild(button);
+    }
+  }
+
+  _buildTutorial() {
+    const list = this.dom['tutorial-list'];
+    if (!list) return;
+    list.innerHTML = '';
+    this.tutorialRows = [];
+    for (const maneuver of MANEUVERS) {
+      const li = document.createElement('li');
+      const key = document.createElement('span');
+      key.className = 'tutorial-key';
+      key.textContent = maneuver.key.replace('Digit', '');
+      const label = document.createElement('span');
+      label.className = 'tutorial-label';
+      label.textContent = maneuver.label;
+      li.append(key, label);
+      list.appendChild(li);
+      this.tutorialRows.push({ element: li, maneuver });
+    }
   }
 
   _bindButton(id, callback) {
@@ -72,6 +117,11 @@ export class UI {
     document.querySelectorAll('#quality-control button').forEach((button) => {
       button.classList.toggle('active', button.dataset.quality === this.game.settings.quality);
     });
+    document.querySelectorAll('#aircraft-control button').forEach((button) => {
+      button.classList.toggle('active', button.dataset.aircraft === this.game.settings.aircraft);
+    });
+    const loadout = PLAYER_LOADOUTS[this.game.settings.aircraft];
+    if (loadout && this.dom['spec-aircraft']) this.dom['spec-aircraft'].textContent = loadout.name;
   }
 
   hideLoading() {
@@ -104,12 +154,21 @@ export class UI {
     this._clearKillFeed();
     this.dom.radio?.classList.remove('show');
     this.dom.banner?.classList.remove('show');
-    this.dom['mission-title'].textContent = mode === 'combat' ? '制空作战' : '自由飞行';
-    this.dom['mission-mode-chip'].textContent = mode === 'combat' ? 'COMBAT' : 'FREE';
+    this.tutorialMode = mode !== 'combat';
+    this.tutorialCompleted.clear();
+    this.tutorialShownId = null;
+    this.dom['mission-title'].textContent = mode === 'combat' ? '制空作战' : '机动教学';
+    this.dom['mission-mode-chip'].textContent = mode === 'combat' ? 'COMBAT' : 'TRAINING';
     this.dom['mission-note'].textContent = mode === 'combat'
-      ? '优先击落敌机并压制防空；雷达告警时释放热诱弹。'
-      : '无战斗任务。按 F 悬停，按 1–5 执行自动特技机动，按 V 查看机体坐标轴；破S 需至少 1000 米离地高度。';
-    this._setObjectives(objectives);
+      ? '僚机会协助攻击机头前方的敌机；优先击落敌机并压制防空，雷达告警时释放热诱弹。'
+      : '自由训练：按 1–7 演示，按 0 取消；按 F 悬停，按 V 查看坐标轴。破S 需至少 1000 米离地高度。';
+    this.dom['mission-note'].style.display = this.tutorialMode ? 'none' : '';
+    this.dom['objective-list'].classList.toggle('hidden', this.tutorialMode);
+    this.dom['tutorial-panel'].classList.toggle('hidden', !this.tutorialMode);
+    this.dom['tutorial-active-title'].textContent = '选择机动 · 按 1–7';
+    this.dom['tutorial-steps'].innerHTML = '';
+    this.dom['tutorial-panel'].classList.remove('lesson-active');
+    this._setObjectives(this.tutorialMode ? [] : objectives);
     this._updateHudValues(true);
   }
 
@@ -175,6 +234,11 @@ export class UI {
   }
 
   radio(text) {
+    if (this.tutorialMode && text.startsWith('机动完成：')) {
+      const label = text.slice('机动完成：'.length).trim();
+      const maneuver = MANEUVERS.find((item) => item.label === label);
+      if (maneuver) this.tutorialCompleted.add(maneuver.id);
+    }
     const el = this.dom.radio;
     if (!el) return;
     this.dom['radio-text'].textContent = text;
@@ -252,13 +316,16 @@ export class UI {
       this.hideRespawn();
     }
 
+    if (this.tutorialMode) this._updateTutorialHud(player);
+
     const special = this.dom['special-status'];
     if (special) {
       const maneuver = game.state === 'playing' && player.alive ? player.maneuver : null;
       if (maneuver) {
         const hint = MANEUVERS.find((item) => item.id === maneuver.id)?.hint || '';
+        const phase = player.getManeuverPhaseLabel?.() || hint;
         this.dom['special-title'].textContent = `自动机动 · ${maneuver.label}`;
-        this.dom['special-sub'].textContent = `${hint} · 按 0 取消`;
+        this.dom['special-sub'].textContent = `${phase} · 按 0 取消`;
         special.classList.remove('hidden');
         special.classList.add('is-maneuver');
         special.classList.remove('is-hover');
@@ -271,6 +338,43 @@ export class UI {
       } else {
         special.classList.add('hidden');
         special.classList.remove('is-hover', 'is-maneuver');
+      }
+    }
+  }
+
+  _updateTutorialHud(player) {
+    const active = player.maneuver;
+    const activeId = active?.id || null;
+    this.dom['tutorial-panel'].classList.toggle('lesson-active', Boolean(activeId));
+    for (const row of this.tutorialRows) {
+      const id = row.maneuver.id;
+      row.element.classList.toggle('active', id === activeId);
+      row.element.classList.toggle('completed', this.tutorialCompleted.has(id) && id !== activeId);
+    }
+    if (active) {
+      const phase = player.getManeuverPhaseLabel?.() || '演示中';
+      const title = `${active.label} · ${phase}`;
+      if (this.dom['tutorial-active-title'].textContent !== title) {
+        this.dom['tutorial-active-title'].textContent = title;
+      }
+      if (this.tutorialShownId !== activeId) {
+        this.tutorialShownId = activeId;
+        const steps = this.dom['tutorial-steps'];
+        steps.innerHTML = '';
+        const maneuver = MANEUVERS.find((item) => item.id === activeId);
+        for (const text of maneuver?.steps || []) {
+          const li = document.createElement('li');
+          li.textContent = text;
+          steps.appendChild(li);
+        }
+      }
+    } else {
+      if (this.tutorialShownId !== null) {
+        this.tutorialShownId = null;
+        this.dom['tutorial-steps'].innerHTML = '';
+      }
+      if (this.dom['tutorial-active-title'].textContent !== '选择机动 · 按 1–7') {
+        this.dom['tutorial-active-title'].textContent = '选择机动 · 按 1–7';
       }
     }
   }

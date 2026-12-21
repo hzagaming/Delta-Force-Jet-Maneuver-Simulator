@@ -643,6 +643,31 @@ export class Weapons {
     this.missiles.splice(index, 1);
   }
 
+  fireAllyGun(owner, target) {
+    if (!target?.alive) return;
+    _origin.copy(owner.position).addScaledVector(owner.forward, 9);
+    _aim.copy(target.position).sub(_origin);
+    const dist = _aim.length();
+    if (dist > 1800) return;
+    const lead = clamp(dist / GUN.tracerSpeed, 0, 1) * 0.35;
+    if (target.velocity) _aim.addScaledVector(target.velocity, lead);
+    _aim.normalize();
+    _dir.copy(_aim)
+      .addScaledVector(owner.right, randRange(-GUN.enemySpread, GUN.enemySpread))
+      .addScaledVector(owner.up, randRange(-GUN.enemySpread, GUN.enemySpread))
+      .normalize();
+    const hit = raySphere(_origin, _dir, target.position, target.radius + 1.5);
+    if (hit !== null && hit < 1600) {
+      this.game.mission.damageTarget(target, 1.8, 'gun', _origin);
+    }
+    this.effects.playerTracers.fire(_origin, _dir, {
+      speed: GUN.tracerSpeed,
+      distance: hit !== null ? hit : 1400,
+      length: 16,
+    });
+    if (Math.random() < 0.25) this.sound.gun();
+  }
+
   fireEnemyGun(owner) {
     const target = this.playerTarget;
     if (!target.alive) return;

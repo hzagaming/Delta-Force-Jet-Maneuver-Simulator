@@ -5,6 +5,7 @@ import {
 import { createJetModel, animateJetModel, disposeModel } from './models.js';
 import { createSAMModel, createRadarStation } from './facilities.js';
 import { clamp, damp, randRange } from './math.js';
+import { ENEMY_ROSTER } from './fleet.js';
 
 const WORLD_UP = new THREE.Vector3(0, 1, 0);
 const ZERO = new THREE.Vector3();
@@ -189,7 +190,13 @@ export class Mission {
   }
 
   _spawnEnemyJet(initial = false) {
-    const model = createJetModel({ variant: 'enemy', showMissiles: true });
+    const aircraft = ENEMY_ROSTER[this.spawned] || 'df07';
+    const aircraftLabel = aircraft === 'f45a' ? 'F-45A' : 'DF-07';
+    const model = createJetModel({
+      variant: 'enemy',
+      aircraft,
+      showMissiles: aircraft === 'df07',
+    });
     const group = model.group;
     this.scene.add(group);
 
@@ -209,7 +216,9 @@ export class Mission {
       id,
       kind: 'jet',
       team: 'enemy',
-      name: '敌方战机',
+      name: `敌方 ${aircraftLabel}`,
+      aircraft,
+      aircraftLabel,
       group,
       model,
       position: group.position,
@@ -236,7 +245,8 @@ export class Mission {
     const target = {
       id,
       kind: 'jet',
-      name: '敌方战机',
+      name: `敌方 ${aircraftLabel}`,
+      aircraftLabel,
       team: 'enemy',
       position: enemy.position,
       velocity: enemy.velocity,

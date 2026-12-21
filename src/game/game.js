@@ -1,16 +1,18 @@
 import * as THREE from 'three';
 import { createWorld } from './world.js';
-import { createJetModel, animateJetModel } from './models.js';
+import { createJetModel, animateJetModel, disposeModel } from './models.js';
 import { Input } from './input.js';
 import { SoundSystem } from './audio.js';
 import { Effects } from './effects.js';
 import { PlayerAircraft } from './aircraft.js';
 import { Weapons } from './weapons.js';
 import { Mission } from './mission.js';
+import { Wingman } from './wingman.js';
 import { CameraController } from './camera.js';
 import { HUD } from '../ui/hud.js';
 import { UI } from '../ui/ui.js';
 import { MANEUVERS, PLAYER } from './constants.js';
+import { PLAYER_LOADOUTS, DEFAULT_PLAYER_LOADOUT, getPlayerLoadout } from './fleet.js';
 
 const SETTINGS_KEY = 'df-jet-maneuver-settings-v1';
 const SHOWCASE_CENTER = new THREE.Vector3(1500, 0, 2100);
@@ -54,7 +56,7 @@ export class Game {
 
     this.sound = new SoundSystem();
     this.effects = new Effects(this.scene);
-    this.player = new PlayerAircraft(this.scene);
+    this.player = new PlayerAircraft(this.scene, this.settings.aircraft);
     this.playerTarget = {
       id: 'player',
       kind: 'player',
@@ -69,17 +71,10 @@ export class Game {
     };
     this.weapons = new Weapons(this);
     this.mission = new Mission(this);
+    this.wingman = new Wingman(this);
 
     // Menu showcase aircraft.
-    this.showcaseParts = createJetModel({ variant: 'showcase', showMissiles: true });
-    this.showcaseGroup = this.showcaseParts.group;
-    this.showcaseGroup.visible = true;
-    this.scene.add(this.showcaseGroup);
-    this.showcase = {
-      group: this.showcaseGroup,
-      position: this.showcaseGroup.position,
-      forward: new THREE.Vector3(0, 0, -1),
-    };
+    this._mountShowcase();
 
     this.input = new Input(this.canvas);
     this.input.mouseFlight = this.settings.mouseFlight;
@@ -107,20 +102,58 @@ export class Game {
     this.ui.showMenu();
   }
 
+  _mountShowcase() {
+    if (this.showcaseParts?.group) {
+      this.scene.remove(this.showcaseParts.group);
+      disposeModel(this.showcaseParts.group);
+    }
+    const loadout = getPlayerLoadout(this.settings.aircraft);
+    this.showcaseParts = createJetModel({
+      variant: 'showcase',
+      aircraft: loadout.aircraft,
+      showMissiles: loadout.showMissiles,
+    });
+    this.showcaseGroup = this.showcaseParts.group;
+    this.showcaseGroup.visible = true;
+    this.scene.add(this.showcaseGroup);
+    this.showcase = {
+      group: this.showcaseGroup,
+      position: this.showcaseGroup.position,
+      forward: new THREE.Vector3(0, 0, -1),
+    };
+  }
+
   _loadSettings() {
-    const defaults = { mouseFlight: true, quality: 'high', muted: false, axes: false };
+    const defaults = {
+      mouseFlight: true, quality: 'high', muted: false, axes: false,
+      aircraft: DEFAULT_PLAYER_LOADOUT,
+    };
     try {
       const parsed = JSON.parse(localStorage.getItem(SETTINGS_KEY) || '{}');
       const quality = ['high', 'medium', 'low'].includes(parsed.quality) ? parsed.quality : defaults.quality;
       return {
         mouseFlight: typeof parsed.mouseFlight === 'boolean' ? parsed.mouseFlight : defaults.mouseFlight,
         quality,
+        aircraft: PLAYER_LOADOUTS[parsed.aircraft] ? parsed.aircraft : defaults.aircraft,
         muted: typeof parsed.muted === 'boolean' ? parsed.muted : defaults.muted,
         axes: typeof parsed.axes === 'boolean' ? parsed.axes : defaults.axes,
       };
     } catch {
       return defaults;
     }
+  }
+
+  setPlayerLoadout(loadoutId) {
+    if (this.state !== 'menu' || !PLAYER_LOADOUTS[loadoutId]) return;
+    this.settings.aircraft = loadoutId;
+    this._saveSettings();
+    this.player.setLoadout(loadoutId);
+    this._mountShowcase();
+    this._applyAxesVisibility();
+    this.showcaseTime = 0;
+    this._updateShowcase(0);
+    this.cameras.updateMenu(0, this.showcase);
+    this.ui?._updateSettingsUI();
   }
 
   _saveSettings() {
@@ -244,9 +277,6 @@ export class Game {
 
   update(dt) {
     if (this.state === 'menu') {
-      this._updateShowcase(dt);
-      this.cameras.updateMenu(dt, this.showcase);
-      this.world.update(dt, this.showcase.position);
       if (this.sound.ready) this.sound.update({ active: false });
       return;
     }
@@ -287,6 +317,8 @@ export class Game {
       this.weapons.update(dt, false);
       if (this.respawnTimer <= 0) this._respawnPlayer();
     }
+
+    if (this.state === 'playing' || this.state === 'dead') this.wingman.update(dt);
 
     if (this.state !== 'playing' && this.state !== 'dead') {
       if (this.sound.ready) this.sound.update({ active: false });
@@ -360,10 +392,16 @@ export class Game {
 
     this.effects.clear();
     this.weapons.reset();
+    if (this.player.loadout.id !== this.settings.aircraft) {
+      this.player.setLoadout(this.settings.aircraft);
+      this._applyAxesVisibility();
+    }
     this.player.reset();
     this.playerTarget.alive = true;
     this.playerTarget.health = this.player.health;
     this.mission.start(this.mode);
+    this.wingman.reset();
+    this.wingman.show(true);
     this.weapons.autoSelectTarget();
 
     this.cameras.mode = 'chase';
@@ -378,11 +416,11 @@ export class Game {
 
     this.ui.enterFlight(this.mode, this.mission.getObjectives());
     if (this.mode === 'combat') {
-      this.ui.banner('SORTIE 01 · 制空作战', '夺取制空权', '击落 6 架敌机，摧毁 2 个防空阵地与 1 座雷达站', 3800);
-      this.ui.radio('指挥中心：敌机正在接近，保持雷达警戒。');
+      this.ui.banner('SORTIE 01 · 制空作战', '夺取制空权', '击落 8 架敌机（含 2 架 F-45A），摧毁 2 个防空阵地与 1 座雷达站', 3800);
+      this.ui.radio('指挥中心：僚机 F-45A 已就位，敌机正在接近。');
     } else {
-      this.ui.banner('FREE FLIGHT', '自由飞行', '熟悉机体响应、地形与各种机动', 3200);
-      this.ui.radio('训练空域已开放，自由探索沙洲山谷。');
+      this.ui.banner('FLIGHT ACADEMY', '机动教学', '按 1–7 演示机动，按 0 取消；其他时候可自由飞行', 3200);
+      this.ui.radio('训练空域已开放：按 1–7 演示机动，按 F 悬停。');
     }
     this.input.requestPointerLock();
   }
@@ -422,6 +460,7 @@ export class Game {
     this.effects.clear();
     this.player.show(false);
     this.playerTarget.alive = false;
+    this.wingman.show(false);
     this.state = 'menu';
     this.showcaseTime = 0;
     this.cameras.menuTime = 0;
@@ -523,6 +562,7 @@ export class Game {
     }
     this.player.reset();
     this.player.show(true);
+    this.wingman.reset();
     this.playerTarget.alive = true;
     this.playerTarget.health = this.player.health;
     this.state = 'playing';

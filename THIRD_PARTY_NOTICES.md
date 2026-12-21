@@ -11,6 +11,14 @@
   Bundled via `@fontsource/rajdhani`. https://github.com/itfoundry/rajdhani
 - **Vite** — MIT License (development/build tooling). https://github.com/vitejs/vite
 
+## Original project assets
+
+- **F-45A fan-made model** (`src/assets/f45a.glb`) — an original low-poly fan
+  approximation created for this project. It is not an official Delta Force asset
+  and was not extracted from the game client. It is provided under the project's
+  MIT license. Material names and intended usage are documented in
+  `src/assets/README.md`.
+
 The project is a non-commercial, unofficial fan-made training simulation and is not
 affiliated with or endorsed by Tencent, Team Jade, or the Delta Force franchise.
 "Delta Force" and related names are trademarks of their respective owners.

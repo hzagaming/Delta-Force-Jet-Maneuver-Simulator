@@ -13,11 +13,11 @@ const VARIANTS = {
     number: 'DF-07',
   },
   showcase: {
-    skin: 0xb9c4cd,
-    dark: 0x303b43,
-    wing: 0x4e8b92,
-    accent: 0x38e0c6,
-    glass: 0x184058,
+    skin: 0xcfd4d9,
+    dark: 0x2b3036,
+    wing: 0x8c949b,
+    accent: 0xf2f4f6,
+    glass: 0x1b2b33,
     number: 'DF-00',
   },
   enemy: {
@@ -27,6 +27,14 @@ const VARIANTS = {
     accent: 0xe04a35,
     glass: 0x19232b,
     number: 'VX-13',
+  },
+  ally: {
+    skin: 0x8e9aa2,
+    dark: 0x262c32,
+    wing: 0x63717a,
+    accent: 0xf2f5f7,
+    glass: 0x172b35,
+    number: 'WK-01',
   },
 };
 
@@ -314,7 +322,7 @@ function createProceduralJetModel({ variant = 'player', showMissiles = true } = 
 // ---------------------------------------------------------------------------
 
 const GLB_AIRFRAMES = {
-  poly: {
+  df07: {
     template: 'poly',
     scale: 1.45,
     rotationY: Math.PI,
@@ -334,9 +342,27 @@ const GLB_AIRFRAMES = {
       return materials.skin;
     },
   },
+  f45a: {
+    template: 'f45a',
+    scale: 1.1,
+    rotationY: 0,
+    position: [0, -0.81 * 1.1, 0],
+    cockpitOffset: { x: 0, y: 0.35, z: -4.1 },
+    axesLength: 25,
+    navLights: { red: [-6.35, -0.85, 3.7], green: [6.35, -0.85, 3.7] },
+    nozzles: [
+      { x: 0, y: -0.94, z: 8.25, radius: 0.5, length: 3.2 },
+    ],
+    resolveMaterial(meshName, materialName, materials) {
+      if (materialName === 'F45_Dark') return materials.dark;
+      if (materialName === 'F45_Accent') return materials.accent;
+      if (materialName === 'F45_Canopy') return materials.glass;
+      return materials.skin;
+    },
+  },
 };
 
-const VARIANT_AIRFRAME = { player: 'poly', showcase: 'poly', enemy: 'poly' };
+const VARIANT_AIRFRAME = { player: 'f45a', showcase: 'f45a', enemy: 'df07', ally: 'f45a' };
 
 function makeStandard(color, metalness = 0.55, roughness = 0.38) {
   return new THREE.MeshStandardMaterial({ color, metalness, roughness, envMapIntensity: 1.2 });
@@ -399,17 +425,21 @@ function addGlbNavLights(group, config, materials) {
   }
 }
 
-const POLY_MISSILE_MOUNTS = [
-  [-5.55, -1.55, 2.5],
-  [5.55, -1.55, 2.5],
-  [-4.35, -1.78, 2.0],
-  [4.35, -1.78, 2.0],
-];
+const AIRFRAME_MISSILE_MOUNTS = {
+  df07: [
+    [-5.55, -1.55, 2.5],
+    [5.55, -1.55, 2.5],
+    [-4.35, -1.78, 2.0],
+    [4.35, -1.78, 2.0],
+  ],
+  f45a: [],
+};
 
 function createGlbJetModel({ variant, showMissiles, airframeKey }) {
-  const template = jetTemplates[airframeKey];
-  if (!template) return null;
   const config = GLB_AIRFRAMES[airframeKey];
+  if (!config) return null;
+  const template = jetTemplates[config.template];
+  if (!template) return null;
   const palette = VARIANTS[variant] || VARIANTS.player;
   const materials = createGlbMaterials(palette);
   const group = new THREE.Group();
@@ -437,7 +467,7 @@ function createGlbJetModel({ variant, showMissiles, airframeKey }) {
 
   const missiles = [];
   if (showMissiles) {
-    for (const mount of POLY_MISSILE_MOUNTS) {
+    for (const mount of AIRFRAME_MISSILE_MOUNTS[airframeKey] || []) {
       const missile = createMissileModel({ accentColor: palette.accent });
       missile.position.set(...mount);
       group.add(missile);
@@ -452,9 +482,9 @@ function createGlbJetModel({ variant, showMissiles, airframeKey }) {
   };
 }
 
-export function createJetModel({ variant = 'player', showMissiles = true } = {}) {
-  const airframeKey = VARIANT_AIRFRAME[variant] || 'poly';
-  if (jetTemplates[airframeKey]) {
+export function createJetModel({ variant = 'player', showMissiles = true, aircraft = null } = {}) {
+  const airframeKey = aircraft || VARIANT_AIRFRAME[variant] || 'f45a';
+  if (GLB_AIRFRAMES[airframeKey]) {
     const model = createGlbJetModel({ variant, showMissiles, airframeKey });
     if (model) return model;
   }

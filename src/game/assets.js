@@ -1,5 +1,6 @@
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import polyJetUrl from '../assets/poly-jet.glb?url';
+import f45aUrl from '../assets/f45a.glb?url';
 
 const loader = new GLTFLoader();
 
@@ -15,4 +16,5 @@ async function loadJet(url, label) {
 
 export const jetTemplates = {
   poly: await loadJet(polyJetUrl, 'Poly Jet'),
+  f45a: await loadJet(f45aUrl, 'F-45A'),
 };

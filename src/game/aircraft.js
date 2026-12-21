@@ -1,6 +1,7 @@
 import * as THREE from 'three';
-import { createJetModel, animateJetModel } from './models.js';
+import { createJetModel, animateJetModel, disposeModel } from './models.js';
 import { AFTERBURNER, FLIGHT, HOVER, MANEUVERS, PLAYER, PLAYER_SPAWN } from './constants.js';
+import { DEFAULT_PLAYER_LOADOUT, getPlayerLoadout } from './fleet.js';
 import { angleDelta, clamp, damp, lerp, smoothstep } from './math.js';
 
 const FORWARD = new THREE.Vector3(0, 0, -1);
@@ -13,15 +14,18 @@ const _hoverQuat = new THREE.Quaternion();
 const TAU = Math.PI * 2;
 
 export class PlayerAircraft {
-  constructor(scene) {
-    const parts = createJetModel({ variant: 'player', showMissiles: true });
-    this.parts = parts;
-    this.group = parts.group;
-    this.group.visible = false;
-    scene.add(this.group);
-    this.position = this.group.position;
-    this.quaternion = this.group.quaternion;
-    this.cockpitOffset = parts.cockpitOffset || { x: 0, y: 1.52, z: -3.9 };
+  constructor(scene, loadoutId = DEFAULT_PLAYER_LOADOUT) {
+    this.scene = scene;
+    this.root = new THREE.Group();
+    this.root.name = 'player-aircraft';
+    this.root.visible = false;
+    scene.add(this.root);
+    this.group = this.root;
+    this.position = this.root.position;
+    this.quaternion = this.root.quaternion;
+    this.parts = null;
+    this.loadout = getPlayerLoadout(loadoutId);
+    this.cockpitOffset = { x: 0, y: 0.35, z: -4.1 };
     this.velocity = new THREE.Vector3();
     this.forward = new THREE.Vector3(0, 0, -1);
     this.right = new THREE.Vector3(1, 0, 0);
@@ -43,7 +47,8 @@ export class PlayerAircraft {
     this.events = [];
     this.alive = true;
     this.health = PLAYER.maxHealth;
-    this.ammo = { ...PLAYER.ammo };
+    this.ammo = { ...this.loadout.ammo };
+    this._mountModel();
     this.gForce = 1;
     this.stalled = false;
     this.time = 0;
@@ -53,6 +58,31 @@ export class PlayerAircraft {
     this.hitMarker = 0;
     this.killMarker = 0;
     this.reset();
+  }
+
+  _mountModel(axesVisible = false) {
+    const parts = createJetModel({
+      variant: 'player',
+      aircraft: this.loadout.aircraft,
+      showMissiles: this.loadout.showMissiles,
+    });
+    this.root.add(parts.group);
+    this.parts = parts;
+    this.cockpitOffset = parts.cockpitOffset || this.cockpitOffset;
+    if (parts.axes) parts.axes.visible = axesVisible;
+  }
+
+  setLoadout(loadoutId) {
+    const next = getPlayerLoadout(loadoutId);
+    if (this.parts && next.id === this.loadout.id) return;
+    const axesVisible = this.parts?.axes?.visible ?? false;
+    if (this.parts) {
+      this.root.remove(this.parts.group);
+      disposeModel(this.parts.group);
+    }
+    this.loadout = next;
+    this._mountModel(axesVisible);
+    this.ammo = { ...next.ammo };
   }
 
   reset() {
@@ -70,7 +100,7 @@ export class PlayerAircraft {
     this.events = [];
     this.health = PLAYER.maxHealth;
     this.alive = true;
-    this.ammo = { ...PLAYER.ammo };
+    this.ammo = { ...this.loadout.ammo };
     this.smoothed.pitch = 0;
     this.smoothed.roll = 0;
     this.smoothed.yaw = 0;
@@ -211,7 +241,7 @@ export class PlayerAircraft {
     if (this.maneuver) this._endManeuver('cancelled');
     this.maneuver = {
       id: def.id, label: def.label, phase: 0, pitchAccum: 0, rollAccum: 0,
-      elapsed: 0, turnStartHeading: this.attitude.heading,
+      elapsed: 0, turnStartHeading: this.attitude.heading, startAltitude: this.position.y,
     };
     this.throttle = 1;
     this.afterburner = false;
@@ -222,6 +252,22 @@ export class PlayerAircraft {
     if (!this.maneuver) return false;
     this._endManeuver('cancelled');
     return true;
+  }
+
+  getManeuverPhaseLabel() {
+    const m = this.maneuver;
+    if (!m) return '';
+    if (m.phase === 99) return '自动改平';
+    const labels = {
+      loop: ['拉起爬升'],
+      immelmann: ['半筋斗', '半滚转'],
+      splits: ['半滚倒转', '半筋斗'],
+      roll: ['横滚'],
+      break: ['压坡度', '急转'],
+      highyoyo: ['压坡度', '拉起爬升'],
+      lowyoyo: ['压坡度', '推杆下降'],
+    };
+    return labels[m.id]?.[m.phase] ?? '';
   }
 
   _updateHover(dt, controls) {
@@ -287,6 +333,15 @@ export class PlayerAircraft {
         else if (m.phase === 1) c.pitch = 1;
         else c.roll = this.attitude.bank > 0 ? -1 : 1;
         break;
+      case 'highyoyo':
+      case 'lowyoyo':
+        if (m.phase === 0) {
+          c.roll = 1;
+        } else {
+          c.roll = clamp((0.85 - this.attitude.bank) * 2.2, -0.6, 0.6);
+          c.pitch = m.id === 'highyoyo' ? 1 : -1;
+        }
+        break;
       default:
         break;
     }
@@ -348,6 +403,23 @@ export class PlayerAircraft {
           if (Math.abs(angleDelta(m.turnStartHeading, this.attitude.heading)) >= Math.PI / 2) m.phase = 99;
         }
         break;
+      case 'highyoyo':
+      case 'lowyoyo': {
+        const high = m.id === 'highyoyo';
+        if (m.phase === 0) {
+          if (this.attitude.bank >= 0.85) {
+            m.phase = 1;
+            m.turnStartHeading = this.attitude.heading;
+          }
+        } else if (m.phase === 1) {
+          const turned = Math.abs(angleDelta(m.turnStartHeading, this.attitude.heading)) >= 0.45;
+          const changedAltitude = high
+            ? this.position.y - m.startAltitude >= 80
+            : m.startAltitude - this.position.y >= 80;
+          if (turned && changedAltitude) m.phase = 99;
+        }
+        break;
+      }
       default:
         this._endManeuver('cancelled');
         break;

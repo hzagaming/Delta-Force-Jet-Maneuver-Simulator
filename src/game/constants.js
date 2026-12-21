@@ -61,11 +61,34 @@ export const HOVER = {
 };
 
 export const MANEUVERS = [
-  { key: 'Digit1', id: 'loop', label: '筋斗', hint: '拉起完成 360° 内筋斗', minClearance: 450 },
-  { key: 'Digit2', id: 'immelmann', label: '因麦曼', hint: '半筋斗 + 半滚转改出', minClearance: 450 },
-  { key: 'Digit3', id: 'splits', label: '破S', hint: '半滚倒转 + 半筋斗改出', minClearance: 1000 },
-  { key: 'Digit4', id: 'roll', label: '横滚', hint: '绕纵轴完成 360° 滚转', minClearance: 250 },
-  { key: 'Digit5', id: 'break', label: '急转规避', hint: '压坡度完成 90° 大过载转向', minClearance: 400 },
+  {
+    key: 'Digit1', id: 'loop', label: '筋斗', hint: '拉起完成 360° 内筋斗', minClearance: 450,
+    steps: ['按住拉杆，让机头连续上仰', '越过顶点后继续拉杆', '机头回到地平线、机翼水平后改平'],
+  },
+  {
+    key: 'Digit2', id: 'immelmann', label: '因麦曼', hint: '半筋斗 + 半滚转改出', minClearance: 450,
+    steps: ['拉起完成半个筋斗，直到机头向后、倒飞', '保持高度，滚转 180° 改平', '检查机翼水平与反向航向'],
+  },
+  {
+    key: 'Digit3', id: 'splits', label: '破S', hint: '半滚倒转 + 半筋斗改出', minClearance: 1000,
+    steps: ['滚转 180° 进入倒飞', '拉杆完成向下的半个筋斗', '机翼水平改出，注意剩余高度'],
+  },
+  {
+    key: 'Digit4', id: 'roll', label: '横滚', hint: '绕纵轴完成 360° 滚转', minClearance: 250,
+    steps: ['保持接近水平飞行', '持续滚转至 360°', '滚转结束后回正机翼'],
+  },
+  {
+    key: 'Digit5', id: 'break', label: '急转规避', hint: '压坡度完成 90° 大过载转向', minClearance: 400,
+    steps: ['压坡度约 70°，保持速度', '持续拉杆完成约 90° 转向', '反向滚转，改平机翼'],
+  },
+  {
+    key: 'Digit6', id: 'highyoyo', label: '高悠悠', hint: '压坡度拉起，用高度换取转弯角度', minClearance: 500,
+    steps: ['压坡度进入转弯', '拉杆爬升，用高度换取角度并减小逼近率', '滚转改平，推杆回到目标后方'],
+  },
+  {
+    key: 'Digit7', id: 'lowyoyo', label: '低悠悠', hint: '压坡度推杆，下降换取速度与角度', minClearance: 650,
+    steps: ['压坡度进入转弯', '推杆下降，用高度换取速度和内侧切入', '拉起改平，重新接近目标'],
+  },
 ];
 
 export const GUN = {
@@ -115,7 +138,7 @@ export const FLARE = {
 };
 
 export const ENEMY = {
-  total: 6,
+  total: 8,
   maxActive: 2,
   respawnDelay: 8.5,
   health: 140,
@@ -153,7 +176,7 @@ export const RADAR = {
 };
 
 export const MISSION = {
-  airKillGoal: 6,
+  airKillGoal: 8,
   samGoal: 2,
   radarGoal: 1,
 };

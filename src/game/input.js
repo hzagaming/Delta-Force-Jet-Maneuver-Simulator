@@ -4,7 +4,7 @@ const BLOCKED_KEYS = new Set([
   'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space',
   'KeyW', 'KeyA', 'KeyS', 'KeyD', 'KeyQ', 'KeyE', 'KeyF', 'KeyV',
   'KeyR', 'KeyG', 'KeyX', 'KeyT', 'KeyC', 'KeyH', 'KeyM',
-  'Digit0', 'Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5',
+  'Digit0', 'Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5', 'Digit6', 'Digit7',
   'ShiftLeft', 'ShiftRight',
 ]);
 

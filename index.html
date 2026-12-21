@@ -3,8 +3,8 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#030a0e" />
-    <meta name="description" content="三角洲行动全面战场 · 3D 战斗机机动模拟器：GLB 战机、5 秒加力、悬停模式与自动特技机动（非官方粉丝项目）" />
+    <meta name="theme-color" content="#050505" />
+    <meta name="description" content="三角洲行动全面战场 · 3D 战斗机机动模拟器：F-45A / DF-07、F-45A 僚机与 8 架敌机、5 秒加力、悬停、高/低悠悠与机动教学（非官方粉丝项目）" />
     <title>三角洲行动 · 全面战场 | 制空作战</title>
     <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
   </head>
@@ -77,7 +77,7 @@
                 <small>AIR MANEUVER LAB</small>
               </div>
             </div>
-            <div class="tag">UNOFFICIAL FAN TRAINING SIM <i></i> V0.2.0</div>
+            <div class="tag">UNOFFICIAL FAN TRAINING SIM <i></i> V0.3.0</div>
           </header>
 
           <div class="menu-main">
@@ -85,8 +85,8 @@
               <div class="eyebrow"><span></span>三角洲行动 · 全面战场</div>
               <h1>制空<br /><em>作战</em></h1>
               <p class="lead">
-                驾驶多用途战斗机进入沙洲山谷战区，在防空火力与敌机截击下完成制空与对地压制。
-                <br />5 秒加力、悬停模式与自动特技机动，一次完整的空战模拟。
+                驾驶 F-45A 或 DF-07 进入沙洲山谷战区，在防空火力与敌机截击下完成制空与对地压制。
+                <br />5 秒加力、悬停模式、自动特技机动与机动教学，一次完整的空战模拟。
               </p>
 
               <div class="mode-actions">
@@ -96,13 +96,18 @@
                   <span class="btn-arrow">→</span>
                 </button>
                 <button id="btn-free" class="btn ghost" type="button">
-                  <span class="btn-kicker">FREE FLIGHT</span>
+                  <span class="btn-kicker">FREE FLIGHT · 机动教学</span>
                   <span class="btn-title">自由飞行</span>
                   <span class="btn-arrow">→</span>
                 </button>
               </div>
 
               <div class="settings">
+                <div class="setting-row">
+                  <span class="setting-label">机型配置</span>
+                  <div class="segmented aircraft-control" id="aircraft-control"></div>
+                  <span class="setting-hint">F-45A 同人建模 · 可扩展机型库</span>
+                </div>
                 <div class="setting-row">
                   <span class="setting-label">鼠标驾驶</span>
                   <button id="btn-mouse" class="toggle" type="button" aria-pressed="true">
@@ -131,7 +136,7 @@
               </div>
 
               <div class="feature-row">
-                <span>3D 山谷战场</span><span>GLB 战机机体</span><span>5 秒加力</span><span>悬停 / 特技机动</span><span>超视距锁定</span>
+                <span>3D 山谷战场</span><span>F-45A / DF-07</span><span>5 秒加力</span><span>高 / 低悠悠 · 机动教学</span><span>超视距锁定</span>
               </div>
             </div>
 
@@ -139,15 +144,16 @@
               <div class="spec-card">
                 <div class="spec-head">MISSION BRIEF</div>
                 <div class="spec-row"><span>战区</span><b>沙洲山谷</b></div>
-                <div class="spec-row"><span>战机</span><b>DF-07 多用途战斗机</b></div>
+                <div class="spec-row"><span>战机</span><b id="spec-aircraft">F-45A 制空战斗机</b></div>
+                <div class="spec-row"><span>僚机</span><b>F-45A · 编队 AI</b></div>
                 <div class="spec-row"><span>任务</span><b>夺取制空权 / 压制防空</b></div>
-                <div class="spec-row"><span>敌情</span><b>6× 战机 · 2× 防空 · 1× 雷达</b></div>
+                <div class="spec-row"><span>敌情</span><b id="spec-enemy">8× 战机（含 2× F-45A） · 2× 防空 · 1× 雷达</b></div>
                 <div class="spec-note">非官方粉丝向训练模拟，仅用于飞行机动与空战操作练习。</div>
               </div>
               <div class="hero-hint">
                 <span>SELECT SORTIE</span>
                 <small>建议使用 Chrome / Edge 桌面浏览器 · 键盘 + 鼠标</small>
-                <small class="model-credit">JET MODEL: <a href="https://poly.pizza/m/6fyLMORhgGK" target="_blank" rel="noreferrer">JEREMY</a> · <a href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noreferrer">CC-BY 3.0</a></small>
+                <small class="model-credit">JET MODELS: <a href="https://poly.pizza/m/6fyLMORhgGK" target="_blank" rel="noreferrer">JEREMY</a> · CC-BY 3.0 + F-45A 原创同人</small>
               </div>
             </aside>
           </div>
@@ -161,7 +167,7 @@
               <span><kbd>Shift</kbd> 加力 5s</span>
               <span><kbd>F</kbd> 悬停</span>
               <span><kbd>V</kbd> 坐标轴</span>
-              <span><kbd>1</kbd>–<kbd>5</kbd> 机动</span>
+              <span><kbd>1</kbd>–<kbd>7</kbd> 机动</span>
               <span><kbd>Space</kbd> 机炮</span>
               <span><kbd>R</kbd> 导弹</span>
               <span><kbd>X</kbd> 热诱弹</span>
@@ -169,7 +175,7 @@
             </div>
             <div class="menu-meta">
               <span>GLB AIRFRAMES · THREE.JS / WEBGL 2 · 无官方关联</span>
-              <span class="meta-credit">JET MODEL: <a href="https://poly.pizza/m/6fyLMORhgGK" target="_blank" rel="noreferrer">JEREMY</a> · <a href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noreferrer">CC-BY 3.0</a></span>
+              <span class="meta-credit">JET MODELS: <a href="https://poly.pizza/m/6fyLMORhgGK" target="_blank" rel="noreferrer">JEREMY</a> · CC-BY 3.0 + F-45A 原创同人</span>
             </div>
           </footer>
         </section>
@@ -181,6 +187,13 @@
               <span id="mission-mode-chip">COMBAT</span>
             </div>
             <ul id="objective-list"></ul>
+            <div id="tutorial-panel" class="tutorial-panel hidden">
+              <ul id="tutorial-list" class="tutorial-list"></ul>
+              <div class="tutorial-active">
+                <b id="tutorial-active-title">选择机动</b>
+                <ol id="tutorial-steps" class="tutorial-steps"></ol>
+              </div>
+            </div>
             <div class="mission-note" id="mission-note"></div>
           </aside>
 
@@ -226,7 +239,7 @@
           <div class="controls-hint">
             <span><kbd>F</kbd> 悬停</span>
             <span><kbd>V</kbd> 坐标轴</span>
-            <span><kbd>1–5</kbd> 机动</span>
+            <span><kbd>1–7</kbd> 机动</span>
             <span><kbd>C</kbd> 视角</span>
             <span><kbd>T</kbd> 目标</span>
             <span><kbd>H</kbd> 操作说明</span>
@@ -272,7 +285,7 @@
                 <h3>辅助与特技机动</h3>
                 <p><kbd>F</kbd><span>悬停模式：速度制动，W/S 升降，Q/E 转向，再按恢复飞行</span></p>
                 <p><kbd>V</kbd><span>显示 / 隐藏机体坐标轴</span></p>
-                <p><kbd>1</kbd><kbd>2</kbd><kbd>3</kbd><kbd>4</kbd><kbd>5</kbd><span>筋斗 / 因麦曼 / 破S / 横滚 / 急转规避</span></p>
+                <p class="maneuver-list"><kbd>1</kbd><kbd>2</kbd><kbd>3</kbd><kbd>4</kbd><kbd>5</kbd><kbd>6</kbd><kbd>7</kbd><span>筋斗 / 因麦曼 / 破S / 横滚 / 急转规避 / 高悠悠 / 低悠悠</span></p>
                 <p><kbd>0</kbd><span>取消自动特技机动</span></p>
               </div>
             </div>
