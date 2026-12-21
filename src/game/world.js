@@ -70,7 +70,7 @@ export function terrainHeight(x, z) {
   return h;
 }
 
-function makeEnvironmentTexture() {
+export function makeEnvironmentTexture() {
   const canvas = document.createElement('canvas');
   canvas.width = 512;
   canvas.height = 256;

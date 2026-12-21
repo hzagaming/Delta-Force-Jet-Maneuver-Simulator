@@ -1,10 +1,11 @@
 # 三角洲行动 · 全面战场 — 战斗机机动模拟器
 
 非官方粉丝向 3D 网页训练模拟器：驾驶 F-45A / DF-07 在沙洲山谷制空、对地压制与瞄准练习。<br />
-当前版本 **v1.0.4**：继续精简界面，优化 F-45A 美术细节与 3D 坐标轴开关，新增公告页。
+当前版本 **v1.0.4**：继续精简界面，优化 F-45A 美术细节与 3D 坐标轴开关，新增公告页与 3D 模型测试台。
 
 - **在线体验**：<https://hzagaming.github.io/Delta-Force-Jet-Maneuver-Simulator/>
 - **更新公告**：<https://hzagaming.github.io/Delta-Force-Jet-Maneuver-Simulator/announcement/index.html>
+- **3D 模型测试台**：<https://hzagaming.github.io/Delta-Force-Jet-Maneuver-Simulator/lab.html>
 - **仓库**：<https://github.com/hzagaming/Delta-Force-Jet-Maneuver-Simulator>
 
 ![主界面](docs/screenshots/menu.webp)
@@ -14,6 +15,7 @@
 - 主菜单与 HUD 再精简：移除装饰功能条、重复简报行与冗余提示。
 - F-45A 增加座舱细框、翼面缝线与机翼标识；继续保留 30mm 机炮、双 8 联装火箭巢、飞行员与加力辉光。
 - 3D 坐标轴可在主菜单或飞行中用 `V` 开关，X 红 / Y 绿 / Z 蓝，菜单展示机同步显示。
+- 新增独立 3D 模型测试台：旋转查看 F-45A / DF-07，切换机型、坐标轴与加力尾焰。
 - README 精简为速览；新增 `/announcement/` 公告页。
 
 ## 玩法速览

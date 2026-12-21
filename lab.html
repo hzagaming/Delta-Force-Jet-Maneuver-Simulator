@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#050505" />
+    <meta name="description" content="F-45A / DF-07 3D 模型测试台：旋转查看机体细节，切换 3D 坐标轴与加力尾焰。" />
+    <title>3D 模型测试台 | F-45A · DF-07</title>
+    <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+  </head>
+  <body>
+    <div class="lab-shell">
+      <header class="lab-top">
+        <a class="brand" href="./">
+          <span class="brand-mark">DF</span>
+          <span class="brand-copy"><b>DELTA FORCE</b><small>AIR MANEUVER LAB</small></span>
+        </a>
+        <div class="lab-top-right">
+          <span class="lab-version">MODEL LAB · v1.0.4</span>
+          <nav class="lab-nav">
+            <a href="./">返回模拟器</a>
+            <a href="./announcement/index.html">更新公告</a>
+          </nav>
+        </div>
+      </header>
+
+      <main class="lab-main">
+        <aside class="lab-panel">
+          <p class="eyebrow">3D MODEL INSPECTION</p>
+          <h1>模型<br /><em>测试台</em></h1>
+          <p class="lead">旋转查看 F-45A / DF-07 的机体细节；切换机型、3D 坐标轴与加力尾焰。</p>
+
+          <section class="lab-section">
+            <h2>机型</h2>
+            <div id="model-options" class="options" role="group" aria-label="选择测试机型"></div>
+          </section>
+
+          <section class="lab-section">
+            <h2>显示</h2>
+            <div class="switches">
+              <button id="toggle-axes" class="switch" type="button" aria-pressed="false">
+                <span>3D 坐标轴</span><small>X 红 · Y 绿 · Z 蓝</small>
+              </button>
+              <button id="toggle-afterburner" class="switch" type="button" aria-pressed="true">
+                <span>加力尾焰</span><small>单发 / 双发</small>
+              </button>
+            </div>
+          </section>
+
+          <section class="lab-section">
+            <h2>视角</h2>
+            <div id="view-options" class="view-options" role="group" aria-label="选择相机视角">
+              <button type="button" data-view="reset">复位</button>
+              <button type="button" data-view="front">前</button>
+              <button type="button" data-view="rear">后</button>
+              <button type="button" data-view="side">侧</button>
+              <button type="button" data-view="top">顶</button>
+            </div>
+          </section>
+
+          <p id="model-info" class="model-info" role="status"></p>
+          <p class="lab-hint">左键拖动旋转 · 滚轮缩放 · 右键平移</p>
+        </aside>
+
+        <section class="lab-stage" id="lab-stage">
+          <canvas id="lab-scene" aria-label="3D 机体测试画面"></canvas>
+          <div id="lab-loading" class="lab-loading">正在加载 3D 模型…</div>
+          <div class="lab-stage-tag">DRAG TO ORBIT</div>
+        </section>
+      </main>
+    </div>
+    <script type="module" src="./src/lab.js"></script>
+  </body>
+</html>
