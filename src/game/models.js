@@ -1,28 +1,29 @@
 import * as THREE from 'three';
+import { jetTemplates } from './assets.js';
 
 const TAU = Math.PI * 2;
 
 const VARIANTS = {
   player: {
-    skin: 0x69727d,
-    dark: 0x343a42,
-    wing: 0x59626c,
+    skin: 0x6b7783,
+    dark: 0x2b3036,
+    wing: 0x53606b,
     accent: 0xf0b84b,
     glass: 0x1d455f,
     number: 'DF-07',
   },
   showcase: {
-    skin: 0x8d969f,
-    dark: 0x454c55,
-    wing: 0x7d8792,
+    skin: 0xb9c4cd,
+    dark: 0x303b43,
+    wing: 0x4e8b92,
     accent: 0x38e0c6,
     glass: 0x184058,
     number: 'DF-00',
   },
   enemy: {
-    skin: 0x3f4247,
-    dark: 0x1e2125,
-    wing: 0x34383d,
+    skin: 0x4a4648,
+    dark: 0x1b1e22,
+    wing: 0x7a312a,
     accent: 0xe04a35,
     glass: 0x19232b,
     number: 'VX-13',
@@ -80,7 +81,7 @@ function addMesh(parent, geometry, material, options = {}) {
   return mesh;
 }
 
-export function createJetModel({ variant = 'player', showMissiles = true } = {}) {
+function createProceduralJetModel({ variant = 'player', showMissiles = true } = {}) {
   const palette = VARIANTS[variant] || VARIANTS.player;
   const group = new THREE.Group();
   group.name = `${variant}-jet`;
@@ -283,6 +284,9 @@ export function createJetModel({ variant = 'player', showMissiles = true } = {})
     });
   }
 
+  const axes = createAxesGroup(26);
+  group.add(axes);
+
   // Under-wing missiles
   const missiles = [];
   if (showMissiles) {
@@ -300,7 +304,206 @@ export function createJetModel({ variant = 'player', showMissiles = true } = {})
   return {
     group, variant, palette, materials: { skin, dark, wingMat, accent, glass },
     canopy, afterburners, elevators, ailerons, missiles, fins,
+    axes, cockpitOffset: { x: 0, y: 1.52, z: -3.9 }, airframe: 'procedural',
   };
+}
+
+
+// ---------------------------------------------------------------------------
+// GLB airframes
+// ---------------------------------------------------------------------------
+
+const GLB_AIRFRAMES = {
+  poly: {
+    template: 'poly',
+    scale: 1.45,
+    rotationY: Math.PI,
+    position: [0, -0.53 * 1.45, 0.79],
+    cockpitOffset: { x: 0, y: 0.55, z: -4.9 },
+    axesLength: 26,
+    navLights: { red: [-7.1, -0.52, 5.8], green: [7.1, -0.52, 5.8] },
+    nozzles: [
+      { x: -1.15, y: -0.64, z: 7.95, radius: 0.3, length: 3.0 },
+      { x: 1.15, y: -0.64, z: 7.95, radius: 0.3, length: 3.0 },
+    ],
+    resolveMaterial(meshName, materialName, materials) {
+      if (materialName === '455A64') return materials.skin;
+      if (materialName === '78909C') return materials.wing;
+      if (materialName === '1A1A1A') return materials.dark;
+      if (materialName === '80DEEA') return materials.glass;
+      return materials.skin;
+    },
+  },
+};
+
+const VARIANT_AIRFRAME = { player: 'poly', showcase: 'poly', enemy: 'poly' };
+
+function makeStandard(color, metalness = 0.55, roughness = 0.38) {
+  return new THREE.MeshStandardMaterial({ color, metalness, roughness, envMapIntensity: 1.2 });
+}
+
+function createGlbMaterials(palette) {
+  return {
+    skin: makeStandard(palette.skin, 0.6, 0.36),
+    wing: makeStandard(palette.wing, 0.55, 0.42),
+    dark: makeStandard(palette.dark, 0.5, 0.5),
+    accent: new THREE.MeshStandardMaterial({
+      color: palette.accent, metalness: 0.35, roughness: 0.38,
+      emissive: palette.accent, emissiveIntensity: 0.08,
+    }),
+    glass: new THREE.MeshPhysicalMaterial({
+      color: palette.glass, metalness: 0, roughness: 0.05, transparent: true, opacity: 0.6,
+      clearcoat: 1, clearcoatRoughness: 0.04, envMapIntensity: 2.2, depthWrite: false,
+    }),
+    flameOuter: new THREE.MeshBasicMaterial({
+      color: 0xff5a14, transparent: true, opacity: 0.35, blending: THREE.AdditiveBlending,
+      depthWrite: false, side: THREE.DoubleSide, toneMapped: false,
+    }),
+    flameInner: new THREE.MeshBasicMaterial({
+      color: 0x8edbff, transparent: true, opacity: 0.5, blending: THREE.AdditiveBlending,
+      depthWrite: false, side: THREE.DoubleSide, toneMapped: false,
+    }),
+    redLight: new THREE.MeshBasicMaterial({ color: 0xff4237, toneMapped: false }),
+    greenLight: new THREE.MeshBasicMaterial({ color: 0x52ff82, toneMapped: false }),
+  };
+}
+
+function addGlbAfterburners(group, config, materials) {
+  const afterburners = [];
+  for (const nozzle of config.nozzles) {
+    const flameGroup = new THREE.Group();
+    flameGroup.position.set(nozzle.x, nozzle.y, nozzle.z);
+    const outerGeo = new THREE.ConeGeometry(nozzle.radius, nozzle.length, 14, 1, true);
+    outerGeo.translate(0, nozzle.length / 2, 0);
+    outerGeo.rotateX(Math.PI / 2);
+    const outer = addMesh(flameGroup, outerGeo, materials.flameOuter);
+    const innerGeo = new THREE.ConeGeometry(nozzle.radius * 0.56, nozzle.length * 0.68, 12, 1, true);
+    innerGeo.translate(0, nozzle.length * 0.34, 0);
+    innerGeo.rotateX(Math.PI / 2);
+    const inner = addMesh(flameGroup, innerGeo, materials.flameInner);
+    outer.renderOrder = 3;
+    inner.renderOrder = 4;
+    group.add(flameGroup);
+    afterburners.push({ group: flameGroup, outer, inner });
+  }
+  return afterburners;
+}
+
+function addGlbNavLights(group, config, materials) {
+  const geo = new THREE.SphereGeometry(0.065, 8, 6);
+  if (config.navLights?.red) {
+    addMesh(group, geo, materials.redLight, { position: config.navLights.red });
+  }
+  if (config.navLights?.green) {
+    addMesh(group, geo, materials.greenLight, { position: config.navLights.green });
+  }
+}
+
+const POLY_MISSILE_MOUNTS = [
+  [-5.55, -1.55, 2.5],
+  [5.55, -1.55, 2.5],
+  [-4.35, -1.78, 2.0],
+  [4.35, -1.78, 2.0],
+];
+
+function createGlbJetModel({ variant, showMissiles, airframeKey }) {
+  const template = jetTemplates[airframeKey];
+  if (!template) return null;
+  const config = GLB_AIRFRAMES[airframeKey];
+  const palette = VARIANTS[variant] || VARIANTS.player;
+  const materials = createGlbMaterials(palette);
+  const group = new THREE.Group();
+  group.name = `${variant}-jet`;
+  const root = template.clone(true);
+  root.rotation.y = config.rotationY;
+  root.scale.setScalar(config.scale);
+  root.position.set(config.position[0], config.position[1], config.position[2]);
+
+  root.traverse((object) => {
+    if (!object.isMesh) return;
+    object.geometry = object.geometry.clone();
+    const resolve = (material) => config.resolveMaterial(object.name, material?.name || '', materials);
+    if (Array.isArray(object.material)) object.material = object.material.map(resolve);
+    else if (object.material) object.material = resolve(object.material);
+    object.castShadow = true;
+    object.receiveShadow = true;
+  });
+  group.add(root);
+
+  const afterburners = addGlbAfterburners(group, config, materials);
+  addGlbNavLights(group, config, materials);
+  const axes = createAxesGroup(config.axesLength);
+  group.add(axes);
+
+  const missiles = [];
+  if (showMissiles) {
+    for (const mount of POLY_MISSILE_MOUNTS) {
+      const missile = createMissileModel({ accentColor: palette.accent });
+      missile.position.set(...mount);
+      group.add(missile);
+      missiles.push(missile);
+    }
+  }
+
+  return {
+    group, variant, palette, materials, airframe: airframeKey,
+    modelRoot: root, afterburners, elevators: [], ailerons: [], missiles,
+    canopy: null, fins: [], axes, cockpitOffset: config.cockpitOffset,
+  };
+}
+
+export function createJetModel({ variant = 'player', showMissiles = true } = {}) {
+  const airframeKey = VARIANT_AIRFRAME[variant] || 'poly';
+  if (jetTemplates[airframeKey]) {
+    const model = createGlbJetModel({ variant, showMissiles, airframeKey });
+    if (model) return model;
+  }
+  return createProceduralJetModel({ variant, showMissiles });
+}
+
+function makeAxisLabelTexture(text, color) {
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = 96;
+  const ctx = canvas.getContext('2d');
+  ctx.clearRect(0, 0, 96, 96);
+  ctx.font = '700 64px Arial, sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillStyle = `#${new THREE.Color(color).getHexString()}`;
+  ctx.fillText(text, 48, 52);
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  texture.anisotropy = 4;
+  return texture;
+}
+
+function createAxesGroup(length = 26) {
+  const group = new THREE.Group();
+  group.name = 'body-axes';
+  group.visible = false;
+  const axes = [
+    { dir: new THREE.Vector3(1, 0, 0), color: 0xff5f5f, label: 'X' },
+    { dir: new THREE.Vector3(0, 1, 0), color: 0x68ff8d, label: 'Y' },
+    { dir: new THREE.Vector3(0, 0, 1), color: 0x64b2ff, label: 'Z' },
+  ];
+  for (const axis of axes) {
+    const arrow = new THREE.ArrowHelper(axis.dir, new THREE.Vector3(), length, axis.color, length * 0.17, length * 0.075);
+    arrow.line.material.depthTest = false;
+    arrow.cone.material.depthTest = false;
+    arrow.line.renderOrder = 30;
+    arrow.cone.renderOrder = 30;
+    group.add(arrow);
+    const labelMat = new THREE.SpriteMaterial({
+      map: makeAxisLabelTexture(axis.label, axis.color), transparent: true, depthTest: false,
+      depthWrite: false, toneMapped: false,
+    });
+    const label = new THREE.Sprite(labelMat);
+    label.position.copy(axis.dir).multiplyScalar(length * 1.1);
+    label.scale.setScalar(length * 0.1);
+    label.renderOrder = 31;
+    group.add(label);
+  }
+  return group;
 }
 
 export function animateJetModel(parts, state, time) {

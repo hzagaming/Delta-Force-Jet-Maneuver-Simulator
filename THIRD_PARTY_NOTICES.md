@@ -1,5 +1,10 @@
 # Third-party notices
 
+- **"Jet" 3D model** — CC-BY 3.0. Author: Jeremy, via Poly Pizza.
+  Source: https://poly.pizza/m/6fyLMORhgGK
+  License: https://creativecommons.org/licenses/by/3.0/
+  Modified for this project: scaled; runtime PBR materials and liveries; added
+  afterburner effects, navigation lights, and underwing missile visuals.
 - **three.js** — MIT License. Copyright © 2010-2026 three.js authors.
   https://github.com/mrdoob/three.js
 - **Rajdhani** — SIL Open Font License 1.1. Copyright © 2014 The Rajdhani Project Authors.

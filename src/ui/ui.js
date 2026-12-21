@@ -1,4 +1,5 @@
 import { formatTime } from './format.js';
+import { MANEUVERS } from '../game/constants.js';
 
 function formatLives(lives) {
   return Number.isFinite(lives) ? `×${Math.max(0, lives)}` : '×∞';
@@ -22,7 +23,8 @@ export class UI {
       'result-kicker', 'result-title', 'result-sub', 'result-score', 'result-time',
       'result-air', 'result-sam', 'result-radar', 'result-accuracy', 'result-note',
       'btn-combat', 'btn-free', 'btn-mouse', 'btn-resume', 'btn-restart',
-      'btn-quit', 'btn-again', 'btn-result-menu', 'cockpit-layer',
+      'btn-quit', 'btn-again', 'btn-result-menu', 'cockpit-layer', 'btn-axes',
+      'special-status', 'special-title', 'special-sub',
     ];
     for (const id of ids) this.dom[id] = document.getElementById(id);
     this.resultCard = document.querySelector('.result-card');
@@ -35,6 +37,7 @@ export class UI {
     this._bindButton('btn-again', () => game.restartMission());
     this._bindButton('btn-result-menu', () => game.quitToMenu());
     this._bindButton('btn-mouse', () => game.setMouseFlight(!game.settings.mouseFlight));
+    this._bindButton('btn-axes', () => game.toggleAxes());
 
     document.querySelectorAll('#quality-control button').forEach((button) => {
       button.addEventListener('click', () => {
@@ -61,6 +64,11 @@ export class UI {
       mouseButton.setAttribute('aria-pressed', String(this.game.settings.mouseFlight));
       mouseButton.setAttribute('aria-label', this.game.settings.mouseFlight ? '关闭鼠标驾驶' : '开启鼠标驾驶');
     }
+    const axesButton = this.dom['btn-axes'];
+    if (axesButton) {
+      axesButton.setAttribute('aria-pressed', String(this.game.settings.axes));
+      axesButton.setAttribute('aria-label', this.game.settings.axes ? '隐藏机体坐标轴' : '显示机体坐标轴');
+    }
     document.querySelectorAll('#quality-control button').forEach((button) => {
       button.classList.toggle('active', button.dataset.quality === this.game.settings.quality);
     });
@@ -73,6 +81,7 @@ export class UI {
   showMenu() {
     this.hideLoading();
     this.hidePause();
+    this.dom['special-status']?.classList.add('hidden');
     this.dom['cockpit-layer']?.classList.add('hidden');
     this.dom['screen-result']?.classList.add('hidden');
     this.dom['flight-hud']?.classList.add('hidden');
@@ -99,7 +108,7 @@ export class UI {
     this.dom['mission-mode-chip'].textContent = mode === 'combat' ? 'COMBAT' : 'FREE';
     this.dom['mission-note'].textContent = mode === 'combat'
       ? '优先击落敌机并压制防空；雷达告警时释放热诱弹。'
-      : '无战斗任务。熟悉机体响应、地形与各种机动。';
+      : '无战斗任务。按 F 悬停，按 1–5 执行自动特技机动，按 V 查看机体坐标轴；破S 需至少 1000 米离地高度。';
     this._setObjectives(objectives);
     this._updateHudValues(true);
   }
@@ -241,6 +250,28 @@ export class UI {
       this.showRespawn(game.respawnTimer, game.lives);
     } else if (game.state === 'playing') {
       this.hideRespawn();
+    }
+
+    const special = this.dom['special-status'];
+    if (special) {
+      const maneuver = game.state === 'playing' && player.alive ? player.maneuver : null;
+      if (maneuver) {
+        const hint = MANEUVERS.find((item) => item.id === maneuver.id)?.hint || '';
+        this.dom['special-title'].textContent = `自动机动 · ${maneuver.label}`;
+        this.dom['special-sub'].textContent = `${hint} · 按 0 取消`;
+        special.classList.remove('hidden');
+        special.classList.add('is-maneuver');
+        special.classList.remove('is-hover');
+      } else if (game.state === 'playing' && player.alive && player.hoverMode) {
+        this.dom['special-title'].textContent = '悬停模式 · HOVER';
+        this.dom['special-sub'].textContent = 'W/S 升降 · Q/E 转向 · F 恢复飞行';
+        special.classList.remove('hidden');
+        special.classList.add('is-hover');
+        special.classList.remove('is-maneuver');
+      } else {
+        special.classList.add('hidden');
+        special.classList.remove('is-hover', 'is-maneuver');
+      }
     }
   }
 

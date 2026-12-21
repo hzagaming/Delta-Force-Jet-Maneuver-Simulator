@@ -38,7 +38,8 @@ export class CameraController {
 
   _computeTarget(player, immediate = false) {
     if (this.mode === 'cockpit') {
-      _desiredPos.copy(CAMERA.cockpitOffset).applyQuaternion(player.quaternion).add(player.position);
+      const cockpitOffset = player.cockpitOffset || CAMERA.cockpitOffset;
+      _desiredPos.set(cockpitOffset.x, cockpitOffset.y, cockpitOffset.z).applyQuaternion(player.quaternion).add(player.position);
       _targetQuat.copy(player.quaternion);
     } else {
       _desiredPos.copy(CAMERA.chaseOffset).applyQuaternion(player.quaternion).add(player.position);

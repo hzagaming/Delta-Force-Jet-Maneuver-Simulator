@@ -10,7 +10,7 @@ import { Mission } from './mission.js';
 import { CameraController } from './camera.js';
 import { HUD } from '../ui/hud.js';
 import { UI } from '../ui/ui.js';
-import { PLAYER } from './constants.js';
+import { MANEUVERS, PLAYER } from './constants.js';
 
 const SETTINGS_KEY = 'df-jet-maneuver-settings-v1';
 const SHOWCASE_CENTER = new THREE.Vector3(1500, 0, 2100);
@@ -87,6 +87,7 @@ export class Game {
 
     this.hud = new HUD(this.hudCanvas);
     this.ui = new UI(this);
+    this._applyAxesVisibility();
 
     window.addEventListener('resize', () => this._onResize());
     document.addEventListener('pointerlockchange', () => this._onPointerLockChange());
@@ -107,7 +108,7 @@ export class Game {
   }
 
   _loadSettings() {
-    const defaults = { mouseFlight: true, quality: 'high', muted: false };
+    const defaults = { mouseFlight: true, quality: 'high', muted: false, axes: false };
     try {
       const parsed = JSON.parse(localStorage.getItem(SETTINGS_KEY) || '{}');
       const quality = ['high', 'medium', 'low'].includes(parsed.quality) ? parsed.quality : defaults.quality;
@@ -115,6 +116,7 @@ export class Game {
         mouseFlight: typeof parsed.mouseFlight === 'boolean' ? parsed.mouseFlight : defaults.mouseFlight,
         quality,
         muted: typeof parsed.muted === 'boolean' ? parsed.muted : defaults.muted,
+        axes: typeof parsed.axes === 'boolean' ? parsed.axes : defaults.axes,
       };
     } catch {
       return defaults;
@@ -151,6 +153,25 @@ export class Game {
     if (!this.settings.mouseFlight) this.input.exitPointerLock();
     this._saveSettings();
     this.ui._updateSettingsUI();
+  }
+
+  setAxesVisible(value) {
+    this.settings.axes = Boolean(value);
+    this._applyAxesVisibility();
+    this._saveSettings();
+    this.ui?._updateSettingsUI();
+  }
+
+  toggleAxes() {
+    this.setAxesVisible(!this.settings.axes);
+    if (this.state === 'playing' || this.state === 'dead') {
+      this.ui.radio(this.settings.axes ? '机体坐标轴：开启（X 红 · Y 绿 · Z 蓝）' : '机体坐标轴：关闭');
+    }
+  }
+
+  _applyAxesVisibility() {
+    if (this.player?.parts?.axes) this.player.parts.axes.visible = this.settings.axes;
+    if (this.showcaseParts?.axes) this.showcaseParts.axes.visible = this.settings.axes;
   }
 
   toggleMute() {
@@ -195,6 +216,8 @@ export class Game {
       }
     } else if (event.code === 'KeyM') {
       this.toggleMute();
+    } else if (event.code === 'KeyV') {
+      if (this.state !== 'loading') this.toggleAxes();
     }
   }
 
@@ -234,7 +257,26 @@ export class Game {
     if (this.state === 'playing') {
       const controls = this.input.getFlightInput(dt);
       if (this.input.wasPressed('KeyC')) this.cameras.toggleMode();
+      let pendingNotice = null;
+      if (this.input.wasPressed('KeyF') && this.player.toggleHover()) {
+        pendingNotice = this.player.hoverMode
+          ? '悬停模式启动：速度制动并自动配平。W/S 升降，Q/E 转向，F 恢复飞行。'
+          : '恢复飞行模式：推力恢复，保持当前航向。';
+      }
+      if (this.input.wasPressed('Digit0')) this.player.cancelManeuver();
+      for (const maneuver of MANEUVERS) {
+        if (!this.input.wasPressed(maneuver.key)) continue;
+        if (this._playerClearance() < maneuver.minClearance) {
+          pendingNotice = `${maneuver.label} 至少需要 ${maneuver.minClearance} 米离地高度。`;
+          continue;
+        }
+        if (this.player.startManeuver(maneuver.id)) {
+          pendingNotice = `自动机动：${maneuver.label}。按 0 取消自动控制。`;
+        }
+      }
       this.player.update(dt, controls);
+      this._consumePlayerEvents();
+      if (pendingNotice) this.ui.radio(pendingNotice);
       if (this.player.alive) this._checkWorldCollision();
       this.mission.update(dt);
       if (this.state === 'playing') this._checkEnemyCollision();
@@ -263,6 +305,22 @@ export class Game {
     else this.cameras.updateFlight(dt, player);
     this.effects.update(dt, this.camera, this.renderer);
     this.world.update(dt, player.position);
+  }
+
+  _consumePlayerEvents() {
+    if (!this.player.events?.length) return;
+    for (const event of this.player.events) {
+      if (event.type !== 'maneuver') continue;
+      if (event.status === 'complete') this.ui.radio(`机动完成：${event.label}`);
+      else if (event.status === 'aborted') this.ui.radio(`机动中止：${event.label} 未能在时限内改出。`);
+      else if (event.status === 'cancelled') this.ui.radio('自动机动已取消。');
+    }
+    this.player.events.length = 0;
+  }
+
+  _playerClearance() {
+    const p = this.player.position;
+    return p.y - Math.max(0, this.world.terrainHeight(p.x, p.z));
   }
 
   _updateShowcase(dt) {

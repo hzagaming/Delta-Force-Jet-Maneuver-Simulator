@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { createJetModel, animateJetModel } from './models.js';
-import { FLIGHT, PLAYER, PLAYER_SPAWN } from './constants.js';
-import { clamp, damp, lerp, smoothstep } from './math.js';
+import { AFTERBURNER, FLIGHT, HOVER, MANEUVERS, PLAYER, PLAYER_SPAWN } from './constants.js';
+import { angleDelta, clamp, damp, lerp, smoothstep } from './math.js';
 
 const FORWARD = new THREE.Vector3(0, 0, -1);
 const UP = new THREE.Vector3(0, 1, 0);
@@ -9,6 +9,8 @@ const RIGHT = new THREE.Vector3(1, 0, 0);
 const _forward = new THREE.Vector3();
 const _euler = new THREE.Euler();
 const _dq = new THREE.Quaternion();
+const _hoverQuat = new THREE.Quaternion();
+const TAU = Math.PI * 2;
 
 export class PlayerAircraft {
   constructor(scene) {
@@ -19,6 +21,7 @@ export class PlayerAircraft {
     scene.add(this.group);
     this.position = this.group.position;
     this.quaternion = this.group.quaternion;
+    this.cockpitOffset = parts.cockpitOffset || { x: 0, y: 1.52, z: -3.9 };
     this.velocity = new THREE.Vector3();
     this.forward = new THREE.Vector3(0, 0, -1);
     this.right = new THREE.Vector3(1, 0, 0);
@@ -31,6 +34,13 @@ export class PlayerAircraft {
     this.speed = PLAYER_SPAWN.speed;
     this.throttle = PLAYER_SPAWN.throttle;
     this.afterburner = false;
+    this.abFuel = AFTERBURNER.seconds;
+    this.abRechargeDelay = 0;
+    this.abDepleted = false;
+    this.hoverMode = false;
+    this.hoverClimb = 0;
+    this.maneuver = null;
+    this.events = [];
     this.alive = true;
     this.health = PLAYER.maxHealth;
     this.ammo = { ...PLAYER.ammo };
@@ -51,6 +61,13 @@ export class PlayerAircraft {
     this.speed = PLAYER_SPAWN.speed;
     this.throttle = PLAYER_SPAWN.throttle;
     this.afterburner = false;
+    this.abFuel = AFTERBURNER.seconds;
+    this.abRechargeDelay = 0;
+    this.abDepleted = false;
+    this.hoverMode = false;
+    this.hoverClimb = 0;
+    this.maneuver = null;
+    this.events = [];
     this.health = PLAYER.maxHealth;
     this.alive = true;
     this.ammo = { ...PLAYER.ammo };
@@ -81,22 +98,43 @@ export class PlayerAircraft {
     this.velocity.copy(this.forward).multiplyScalar(this.speed);
   }
 
-  update(dt, controls) {
+  update(dt, inputControls) {
     this.time += dt;
     if (!this.alive) return;
 
-    this.smoothed.pitch = damp(this.smoothed.pitch, controls.pitch, 8, dt);
-    this.smoothed.roll = damp(this.smoothed.roll, controls.roll, 9, dt);
+    const controls = this.maneuver ? this._maneuverControls() : inputControls;
+    const hover = this.hoverMode;
+
+    this.smoothed.pitch = damp(this.smoothed.pitch, hover ? 0 : controls.pitch, 8, dt);
+    this.smoothed.roll = damp(this.smoothed.roll, hover ? 0 : controls.roll, 9, dt);
     this.smoothed.yaw = damp(this.smoothed.yaw, controls.yaw, 7, dt);
+
+    if (hover) {
+      this.afterburner = false;
+      this._rechargeAfterburner(dt);
+      this._updateHover(dt, controls);
+      this._tickTimers(dt);
+      this._animate(0.1);
+      return;
+    }
 
     if (controls.throttle !== 0) {
       this.throttle = clamp(this.throttle + controls.throttle * FLIGHT.throttleRate * dt, 0, 1);
     }
     const wantsAB = Boolean(controls.afterburner);
-    if (wantsAB && this.throttle < FLIGHT.abMinThrottle) {
+    if (!wantsAB) this.abDepleted = false;
+    const canAB = wantsAB && !this.abDepleted && this.abFuel > 0;
+    if (canAB && this.throttle < FLIGHT.abMinThrottle) {
       this.throttle = Math.min(FLIGHT.abMinThrottle, this.throttle + 1.6 * dt);
     }
-    this.afterburner = wantsAB && this.throttle >= FLIGHT.abMinThrottle - 0.001;
+    this.afterburner = canAB && this.throttle >= FLIGHT.abMinThrottle - 0.001;
+    if (this.afterburner) {
+      this.abFuel = Math.max(0, this.abFuel - dt);
+      this.abRechargeDelay = AFTERBURNER.rechargeDelay;
+      if (this.abFuel <= 0) this.abDepleted = true;
+    } else {
+      this._rechargeAfterburner(dt);
+    }
 
     this.syncVectors();
     const altitude = this.position.y;
@@ -140,14 +178,206 @@ export class PlayerAircraft {
     this.attitude.bank = Math.atan2(-this.right.y, clamp(this.up.y, -1, 1));
     this.attitude.heading = Math.atan2(this.forward.x, -this.forward.z);
 
+    if (this.maneuver) this._updateManeuverProgress(dt);
+    this._tickTimers(dt);
+    this._animate();
+  }
+
+  setHover(active) {
+    if (!this.alive || this.hoverMode === active) return false;
+    if (active) {
+      if (this.maneuver) this._endManeuver('cancelled');
+      this.hoverMode = true;
+      this.hoverClimb = 0;
+      this.afterburner = false;
+    } else {
+      this.hoverMode = false;
+      this.hoverClimb = 0;
+      if (this.speed < HOVER.exitMinSpeed) this.speed = HOVER.exitMinSpeed;
+      this.throttle = Math.max(this.throttle, 0.68);
+    }
+    return true;
+  }
+
+  toggleHover() {
+    return this.setHover(!this.hoverMode);
+  }
+
+  startManeuver(id) {
+    if (!this.alive) return false;
+    const def = MANEUVERS.find((item) => item.id === id);
+    if (!def) return false;
+    if (this.hoverMode) this.setHover(false);
+    if (this.maneuver) this._endManeuver('cancelled');
+    this.maneuver = {
+      id: def.id, label: def.label, phase: 0, pitchAccum: 0, rollAccum: 0,
+      elapsed: 0, turnStartHeading: this.attitude.heading,
+    };
+    this.throttle = 1;
+    this.afterburner = false;
+    return true;
+  }
+
+  cancelManeuver() {
+    if (!this.maneuver) return false;
+    this._endManeuver('cancelled');
+    return true;
+  }
+
+  _updateHover(dt, controls) {
+    this.hoverClimb = damp(this.hoverClimb, controls.throttle * HOVER.climbRate, HOVER.climbAccel, dt);
+    this.speed = damp(this.speed, 0, HOVER.brakeRate, dt);
+    if (this.speed < 0.75) this.speed = 0;
+
+    if (controls.yaw !== 0) {
+      _euler.set(0, -controls.yaw * HOVER.yawRate * dt, 0, 'YXZ');
+      _hoverQuat.setFromEuler(_euler);
+      this.quaternion.multiply(_hoverQuat).normalize();
+      this.syncVectors();
+    }
+    const heading = Math.atan2(this.forward.x, -this.forward.z);
+    _euler.set(0, -heading, 0, 'YXZ');
+    _hoverQuat.setFromEuler(_euler);
+    this.quaternion.slerp(_hoverQuat, 1 - Math.exp(-HOVER.levelRate * dt));
+    this.quaternion.normalize();
+
+    this.pitchRate = damp(this.pitchRate, 0, 8, dt);
+    this.rollRate = damp(this.rollRate, 0, 8, dt);
+    this.yawRate = damp(this.yawRate, 0, 8, dt);
+
+    this.syncVectors();
+    this.position.addScaledVector(this.forward, this.speed * dt);
+    this.position.y += this.hoverClimb * dt;
+    this.velocity.copy(this.forward).multiplyScalar(this.speed);
+    this.velocity.y += this.hoverClimb;
+
+    this.stalled = false;
+    this.gForce = damp(this.gForce, 1, 4, dt);
+    this.attitude.pitch = Math.asin(clamp(this.forward.y, -1, 1));
+    this.attitude.bank = Math.atan2(-this.right.y, clamp(this.up.y, -1, 1));
+    this.attitude.heading = Math.atan2(this.forward.x, -this.forward.z);
+  }
+
+  _maneuverControls() {
+    const m = this.maneuver;
+    const c = { pitch: 0, roll: 0, yaw: 0, throttle: 0, afterburner: false };
+    if (!m) return c;
+    if (m.phase === 99) {
+      c.roll = clamp(-this.attitude.bank * 2.4, -1, 1);
+      c.pitch = clamp(-this.attitude.pitch * 2.2, -1, 1);
+      return c;
+    }
+    switch (m.id) {
+      case 'loop':
+        c.pitch = 1;
+        break;
+      case 'immelmann':
+        if (m.phase === 0) c.pitch = 1;
+        else c.roll = 1;
+        break;
+      case 'splits':
+        if (m.phase === 0) c.roll = 1;
+        else c.pitch = 1;
+        break;
+      case 'roll':
+        c.roll = 1;
+        break;
+      case 'break':
+        if (m.phase === 0) c.roll = 1;
+        else if (m.phase === 1) c.pitch = 1;
+        else c.roll = this.attitude.bank > 0 ? -1 : 1;
+        break;
+      default:
+        break;
+    }
+    return c;
+  }
+
+  _updateManeuverProgress(dt) {
+    const m = this.maneuver;
+    if (!m) return;
+    m.elapsed += dt;
+    m.pitchAccum += this.pitchRate * dt;
+    m.rollAccum += this.rollRate * dt;
+    if (m.elapsed > 20) {
+      this._endManeuver('aborted');
+      return;
+    }
+    if (m.phase === 99) {
+      if (
+        Math.abs(this.attitude.bank) < 0.09 && Math.abs(this.attitude.pitch) < 0.11 &&
+        Math.abs(this.rollRate) < 0.2 && Math.abs(this.pitchRate) < 0.2
+      ) this._endManeuver('complete');
+      return;
+    }
+    switch (m.id) {
+      case 'loop':
+        if (m.pitchAccum >= TAU) m.phase = 99;
+        break;
+      case 'immelmann':
+        if (m.phase === 0) {
+          if (m.pitchAccum >= Math.PI) {
+            m.phase = 1;
+            m.rollAccum = 0;
+          }
+        } else if (m.rollAccum >= Math.PI) {
+          m.phase = 99;
+        }
+        break;
+      case 'splits':
+        if (m.phase === 0) {
+          if (m.rollAccum >= Math.PI) {
+            m.phase = 1;
+            m.pitchAccum = 0;
+          }
+        } else if (m.pitchAccum >= Math.PI) {
+          m.phase = 99;
+        }
+        break;
+      case 'roll':
+        if (m.rollAccum >= TAU) m.phase = 99;
+        break;
+      case 'break':
+        if (m.phase === 0) {
+          if (Math.abs(this.attitude.bank) >= 1.15) {
+            m.phase = 1;
+            m.turnStartHeading = this.attitude.heading;
+            m.pitchAccum = 0;
+          }
+        } else if (m.phase === 1) {
+          if (Math.abs(angleDelta(m.turnStartHeading, this.attitude.heading)) >= Math.PI / 2) m.phase = 99;
+        }
+        break;
+      default:
+        this._endManeuver('cancelled');
+        break;
+    }
+  }
+
+  _endManeuver(status) {
+    if (!this.maneuver) return;
+    this.events.push({ type: 'maneuver', status, label: this.maneuver.label });
+    this.maneuver = null;
+  }
+
+  _rechargeAfterburner(dt) {
+    this.abRechargeDelay = Math.max(0, this.abRechargeDelay - dt);
+    if (this.abRechargeDelay <= 0) {
+      this.abFuel = Math.min(AFTERBURNER.seconds, this.abFuel + AFTERBURNER.rechargeRate * dt);
+    }
+  }
+
+  _tickTimers(dt) {
     this.invulnerable = Math.max(0, this.invulnerable - dt);
     this.damageFlash = Math.max(0, this.damageFlash - dt * 1.7);
     this.extraShake = Math.max(0, this.extraShake - dt * 2.5);
     this.hitMarker = Math.max(0, this.hitMarker - dt);
     this.killMarker = Math.max(0, this.killMarker - dt);
+  }
 
+  _animate(throttleOverride = null) {
     animateJetModel(this.parts, {
-      throttle: this.throttle,
+      throttle: throttleOverride ?? this.throttle,
       afterburner: this.afterburner,
       pitch: this.smoothed.pitch,
       roll: this.smoothed.roll,

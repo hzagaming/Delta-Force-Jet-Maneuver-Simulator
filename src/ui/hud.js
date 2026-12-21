@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { clamp } from '../game/math.js';
+import { AFTERBURNER, HOVER } from '../game/constants.js';
 
 const TAU = Math.PI * 2;
 const C = {
@@ -548,7 +549,7 @@ export class HUD {
   }
 
   _drawLowerCentre(ctx, player, cx, h, s) {
-    const y = h - 80 * s;
+    const y = h - 96 * s;
     const g = player.gForce;
     const gColor = g > 10 ? C.red : g > 7 ? C.amber : C.main;
     ctx.save();
@@ -558,22 +559,57 @@ export class HUD {
     ctx.textBaseline = 'middle';
     ctx.font = font(12 * s, 600);
     ctx.fillStyle = gColor;
-    ctx.fillText(`G ${g.toFixed(1)}`, cx - 108 * s, y);
-    ctx.fillStyle = 'rgba(226,252,249,.8)';
-    const throttle = Math.round(player.throttle * 100);
-    ctx.font = font(11 * s, 500);
-    ctx.fillText('THR', cx - 22 * s, y);
+    ctx.fillText(`G ${g.toFixed(1)}`, cx - 112 * s, y);
+
     const barW = 132 * s;
     const barH = 5 * s;
     const bx = cx + 12 * s;
-    ctx.fillStyle = 'rgba(255,255,255,.1)';
-    ctx.fillRect(bx, y - barH / 2, barW, barH);
-    ctx.fillStyle = player.afterburner ? C.amber : C.main;
-    ctx.fillRect(bx, y - barH / 2, barW * player.throttle, barH);
-    ctx.fillStyle = player.afterburner ? C.amber : 'rgba(215,247,245,.74)';
+
+    if (player.hoverMode) {
+      ctx.fillStyle = 'rgba(226,252,249,.8)';
+      ctx.font = font(11 * s, 500);
+      ctx.fillText('V/S', cx - 22 * s, y);
+      ctx.fillStyle = 'rgba(255,255,255,.1)';
+      ctx.fillRect(bx, y - barH / 2, barW, barH);
+      const half = barW / 2;
+      const frac = clamp(player.hoverClimb / HOVER.climbRate, -1, 1);
+      ctx.fillStyle = C.main;
+      if (frac >= 0) ctx.fillRect(bx + half, y - barH / 2, half * frac, barH);
+      else ctx.fillRect(bx + half * (1 + frac), y - barH / 2, half * -frac, barH);
+      ctx.fillStyle = 'rgba(255,255,255,.36)';
+      ctx.fillRect(bx + half - s, y - barH / 2, 2 * s, barH);
+      ctx.textAlign = 'left';
+      ctx.font = font(12 * s, 600);
+      ctx.fillStyle = 'rgba(215,247,245,.74)';
+      ctx.fillText(`HOVER ${player.hoverClimb >= 0 ? '+' : ''}${player.hoverClimb.toFixed(1)} m/s`, bx + barW + 8 * s, y);
+    } else {
+      ctx.fillStyle = 'rgba(226,252,249,.8)';
+      ctx.font = font(11 * s, 500);
+      ctx.fillText('THR', cx - 22 * s, y);
+      ctx.fillStyle = 'rgba(255,255,255,.1)';
+      ctx.fillRect(bx, y - barH / 2, barW, barH);
+      ctx.fillStyle = player.afterburner ? C.amber : C.main;
+      ctx.fillRect(bx, y - barH / 2, barW * player.throttle, barH);
+      ctx.fillStyle = player.afterburner ? C.amber : 'rgba(215,247,245,.74)';
+      ctx.textAlign = 'left';
+      ctx.font = font(12 * s, 600);
+      ctx.fillText(`${Math.round(player.throttle * 100)}%${player.afterburner ? '  AB' : ''}`, bx + barW + 8 * s, y);
+    }
+
+    const abY = y + 15 * s;
+    const abFrac = clamp(player.abFuel / AFTERBURNER.seconds, 0, 1);
+    ctx.textAlign = 'center';
+    ctx.fillStyle = 'rgba(226,252,249,.7)';
+    ctx.font = font(10 * s, 600);
+    ctx.fillText('AB', cx - 22 * s, abY);
+    ctx.fillStyle = 'rgba(255,255,255,.09)';
+    ctx.fillRect(bx, abY - 1.5 * s, barW, 3 * s);
+    ctx.fillStyle = player.afterburner ? C.amber : abFrac < 0.2 ? C.red : C.mainSoft;
+    ctx.fillRect(bx, abY - 1.5 * s, barW * abFrac, 3 * s);
     ctx.textAlign = 'left';
-    ctx.font = font(12 * s, 600);
-    ctx.fillText(`${throttle}%${player.afterburner ? '  AB' : ''}`, bx + barW + 8 * s, y);
+    ctx.font = font(10 * s, 500);
+    ctx.fillStyle = player.afterburner ? C.amber : abFrac < 0.2 ? C.red : 'rgba(215,247,245,.7)';
+    ctx.fillText(`${player.abFuel.toFixed(1)}s${player.abDepleted ? ' · 回充' : ''}`, bx + barW + 8 * s, abY);
     ctx.restore();
   }
 

@@ -45,6 +45,29 @@ export const FLIGHT = {
   ceiling: 7600,
 };
 
+export const AFTERBURNER = {
+  seconds: 5,
+  rechargeDelay: 1.0,
+  rechargeRate: 0.34,
+};
+
+export const HOVER = {
+  brakeRate: 1.7,
+  levelRate: 2.8,
+  yawRate: 1.15,
+  climbRate: 27,
+  climbAccel: 4.2,
+  exitMinSpeed: 128,
+};
+
+export const MANEUVERS = [
+  { key: 'Digit1', id: 'loop', label: '筋斗', hint: '拉起完成 360° 内筋斗', minClearance: 450 },
+  { key: 'Digit2', id: 'immelmann', label: '因麦曼', hint: '半筋斗 + 半滚转改出', minClearance: 450 },
+  { key: 'Digit3', id: 'splits', label: '破S', hint: '半滚倒转 + 半筋斗改出', minClearance: 1000 },
+  { key: 'Digit4', id: 'roll', label: '横滚', hint: '绕纵轴完成 360° 滚转', minClearance: 250 },
+  { key: 'Digit5', id: 'break', label: '急转规避', hint: '压坡度完成 90° 大过载转向', minClearance: 400 },
+];
+
 export const GUN = {
   rate: 12,
   damageAir: 7,
