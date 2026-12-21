@@ -1,0 +1,282 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#030a0e" />
+    <meta name="description" content="三角洲行动全面战场 · 3D 战斗机机动模拟器（非官方粉丝向训练项目）" />
+    <title>三角洲行动 · 全面战场 | 制空作战</title>
+    <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+  </head>
+  <body>
+    <div id="app">
+      <canvas id="scene" aria-label="3D 空战场景"></canvas>
+      <div id="cockpit-layer" class="hidden" aria-hidden="true">
+        <svg viewBox="0 0 1600 900" preserveAspectRatio="none">
+          <defs>
+            <linearGradient id="frame-grad" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0" stop-color="#0d2228" />
+              <stop offset="0.48" stop-color="#17333a" />
+              <stop offset="1" stop-color="#050e11" />
+            </linearGradient>
+            <linearGradient id="dash-grad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stop-color="#0b1c21" stop-opacity="0.96" />
+              <stop offset="1" stop-color="#010507" />
+            </linearGradient>
+            <linearGradient id="glass-tint" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stop-color="#7de7e0" stop-opacity="0.06" />
+              <stop offset="0.5" stop-color="#7de7e0" stop-opacity="0" />
+            </linearGradient>
+          </defs>
+          <path d="M0 0 H1600 V22 Q1250 108 800 94 Q350 108 0 22 Z" fill="url(#frame-grad)" />
+          <path d="M0 22 Q350 108 800 94 Q1250 108 1600 22" fill="none" stroke="#66e8d7" stroke-opacity="0.22" stroke-width="2" />
+          <path d="M0 14 L96 54 L254 290 L196 496 L0 636 Z" fill="url(#frame-grad)" />
+          <path d="M1600 14 L1504 54 L1346 290 L1404 496 L1600 636 Z" fill="url(#frame-grad)" />
+          <path d="M96 54 L254 290 L196 496 L0 636" fill="none" stroke="#5fe7d6" stroke-opacity="0.18" stroke-width="2" />
+          <path d="M1504 54 L1346 290 L1404 496 L1600 636" fill="none" stroke="#5fe7d6" stroke-opacity="0.18" stroke-width="2" />
+          <path d="M0 700 Q260 662 520 708 Q610 674 760 704 Q950 664 1080 704 Q1360 664 1600 700 L1600 900 H0 Z" fill="url(#dash-grad)" />
+          <path d="M0 700 Q260 662 520 708 Q610 674 760 704 Q950 664 1080 704 Q1360 664 1600 700" fill="none" stroke="#66e8d7" stroke-opacity="0.16" stroke-width="2" />
+          <path d="M0 0 H1600 V260 Q1040 310 800 276 Q560 310 0 260 Z" fill="url(#glass-tint)" />
+          <g opacity="0.62">
+            <rect x="388" y="772" width="166" height="76" rx="8" fill="#05171d" stroke="#67efdc" stroke-opacity="0.24" />
+            <rect x="408" y="790" width="70" height="6" fill="#67efdc" opacity="0.28" />
+            <rect x="408" y="808" width="110" height="4" fill="#67efdc" opacity="0.14" />
+            <rect x="408" y="824" width="86" height="4" fill="#f7b666" opacity="0.2" />
+            <circle cx="692" cy="820" r="48" fill="#041319" stroke="#67efdc" stroke-opacity="0.22" />
+            <circle cx="692" cy="820" r="27" fill="none" stroke="#67efdc" stroke-opacity="0.16" />
+            <path d="M692 774 V812" stroke="#67efdc" stroke-opacity="0.3" stroke-width="2" />
+            <circle cx="906" cy="820" r="48" fill="#041319" stroke="#67efdc" stroke-opacity="0.22" />
+            <circle cx="906" cy="820" r="27" fill="none" stroke="#67efdc" stroke-opacity="0.16" />
+            <path d="M906 774 V812" stroke="#f7b666" stroke-opacity="0.3" stroke-width="2" />
+            <rect x="1048" y="772" width="166" height="76" rx="8" fill="#05171d" stroke="#67efdc" stroke-opacity="0.24" />
+            <rect x="1068" y="790" width="70" height="6" fill="#67efdc" opacity="0.28" />
+            <rect x="1068" y="808" width="110" height="4" fill="#67efdc" opacity="0.14" />
+            <rect x="1068" y="824" width="86" height="4" fill="#f7b666" opacity="0.2" />
+            <path d="M330 860 H1270" stroke="#67efdc" stroke-opacity="0.08" stroke-width="2" />
+          </g>
+        </svg>
+      </div>
+      <canvas id="hud" aria-hidden="true"></canvas>
+
+      <div id="ui">
+        <div id="loading" class="screen loading">
+          <div class="loader">
+            <div class="loader-mark">DF</div>
+            <div class="loader-title">初始化战区</div>
+            <div class="loader-bar"><span></span></div>
+            <div class="loader-sub">生成地形 · 部署防空 · 校准机载系统</div>
+          </div>
+        </div>
+
+        <section id="screen-menu" class="screen menu hidden">
+          <header class="menu-top">
+            <div class="brand">
+              <span class="brand-mark">DF</span>
+              <div class="brand-text">
+                <b>DELTA FORCE</b>
+                <small>AIR MANEUVER LAB</small>
+              </div>
+            </div>
+            <div class="tag">UNOFFICIAL FAN TRAINING SIM <i></i> V0.1.0</div>
+          </header>
+
+          <div class="menu-main">
+            <div class="menu-copy">
+              <div class="eyebrow"><span></span>三角洲行动 · 全面战场</div>
+              <h1>制空<br /><em>作战</em></h1>
+              <p class="lead">
+                驾驶多用途战斗机进入沙洲山谷战区，在防空火力与敌机截击下完成制空与对地压制。
+                <br />超视距锁定、热诱弹对抗与能量机动，一次完整的空战模拟。
+              </p>
+
+              <div class="mode-actions">
+                <button id="btn-combat" class="btn primary" type="button">
+                  <span class="btn-kicker">SORTIE 01 · 沙洲山谷</span>
+                  <span class="btn-title">开始作战</span>
+                  <span class="btn-arrow">→</span>
+                </button>
+                <button id="btn-free" class="btn ghost" type="button">
+                  <span class="btn-kicker">FREE FLIGHT</span>
+                  <span class="btn-title">自由飞行</span>
+                  <span class="btn-arrow">→</span>
+                </button>
+              </div>
+
+              <div class="settings">
+                <div class="setting-row">
+                  <span class="setting-label">鼠标驾驶</span>
+                  <button id="btn-mouse" class="toggle" type="button" aria-pressed="true">
+                    <span class="toggle-knob"></span>
+                    <span class="toggle-text">开启</span>
+                  </button>
+                  <span class="setting-hint">点击画面锁定鼠标，移动鼠标控制俯仰与滚转</span>
+                </div>
+                <div class="setting-row">
+                  <span class="setting-label">渲染画质</span>
+                  <div class="segmented" id="quality-control">
+                    <button type="button" data-quality="high" class="active">高</button>
+                    <button type="button" data-quality="medium">中</button>
+                    <button type="button" data-quality="low">低</button>
+                  </div>
+                  <span class="setting-hint">帧率不足时降低画质</span>
+                </div>
+              </div>
+
+              <div class="feature-row">
+                <span>3D 山谷战场</span><span>超视距锁定</span><span>热诱弹对抗</span><span>能量机动</span>
+              </div>
+            </div>
+
+            <aside class="menu-side">
+              <div class="spec-card">
+                <div class="spec-head">MISSION BRIEF</div>
+                <div class="spec-row"><span>战区</span><b>沙洲山谷</b></div>
+                <div class="spec-row"><span>战机</span><b>DF-07 多用途战斗机</b></div>
+                <div class="spec-row"><span>任务</span><b>夺取制空权 / 压制防空</b></div>
+                <div class="spec-row"><span>敌情</span><b>6× 战机 · 2× 防空 · 1× 雷达</b></div>
+                <div class="spec-note">非官方粉丝向训练模拟，仅用于飞行机动与空战操作练习。</div>
+              </div>
+              <div class="hero-hint">
+                <span>SELECT SORTIE</span>
+                <small>建议使用 Chrome / Edge 桌面浏览器 · 键盘 + 鼠标</small>
+              </div>
+            </aside>
+          </div>
+
+          <footer class="menu-footer">
+            <div class="controls-strip">
+              <span><kbd>↑↓←→</kbd> 俯仰滚转</span>
+              <span><kbd>A</kbd><kbd>D</kbd> 偏航</span>
+              <span><kbd>W</kbd><kbd>S</kbd> 油门</span>
+              <span><kbd>Shift</kbd> 加力</span>
+              <span><kbd>Space</kbd> 机炮</span>
+              <span><kbd>R</kbd> 导弹</span>
+              <span><kbd>G</kbd> 火箭</span>
+              <span><kbd>X</kbd> 热诱弹</span>
+              <span><kbd>Esc</kbd> 暂停</span>
+            </div>
+            <div class="menu-meta">THREE.JS / WEBGL 2 · 无官方关联</div>
+          </footer>
+        </section>
+
+        <div id="flight-hud" class="hidden">
+          <aside class="mission-panel panel">
+            <div class="panel-cap">
+              <span id="mission-title">作战行动</span>
+              <span id="mission-mode-chip">COMBAT</span>
+            </div>
+            <ul id="objective-list"></ul>
+            <div class="mission-note" id="mission-note"></div>
+          </aside>
+
+          <div class="top-stats">
+            <div class="stat"><span>SCORE</span><b id="stat-score">0</b></div>
+            <div class="stat"><span>TIME</span><b id="stat-time">00:00</b></div>
+            <div class="stat"><span>AIRFRAMES</span><b id="stat-lives">×3</b></div>
+          </div>
+
+          <div class="radio" id="radio"><span id="radio-text"></span></div>
+
+          <div class="banner" id="banner">
+            <small id="banner-kicker"></small>
+            <b id="banner-title"></b>
+            <span id="banner-sub"></span>
+          </div>
+
+          <div class="window-strip" aria-hidden="true">
+            <span></span><span></span><span></span><span></span>
+          </div>
+
+          <ul id="kill-feed" class="kill-feed"></ul>
+
+          <aside class="weapon-panel panel">
+            <div class="health-row">
+              <div class="health-labels"><span>机体完整度</span><b id="health-value">100</b></div>
+              <div class="health-bar"><span id="health-fill"></span></div>
+            </div>
+            <div class="ammo-grid">
+              <div class="ammo"><span>机炮</span><b id="ammo-gun">600</b></div>
+              <div class="ammo"><span>空空导弹</span><b id="ammo-missile">4</b></div>
+              <div class="ammo"><span>火箭弹</span><b id="ammo-rocket">12</b></div>
+              <div class="ammo"><span>热诱弹</span><b id="ammo-flare">8</b></div>
+            </div>
+            <div class="weapon-note" id="camera-label">视角：追尾</div>
+          </aside>
+
+          <div class="controls-hint">
+            <span><kbd>C</kbd> 视角</span>
+            <span><kbd>T</kbd> 目标</span>
+            <span><kbd>H</kbd> 操作说明</span>
+            <span><kbd>Esc</kbd> 暂停</span>
+            <span><kbd>M</kbd> 静音</span>
+          </div>
+
+          <div id="damage-vignette"></div>
+
+          <div id="respawn-overlay" class="respawn-overlay hidden">
+            <small>AIRFRAME LOST</small>
+            <b>机体损毁</b>
+            <span>重新部署 <strong id="respawn-count">3.0</strong></span>
+            <span class="respawn-lives">剩余机体 <strong id="respawn-lives">×2</strong></span>
+          </div>
+        </div>
+
+        <section id="screen-pause" class="screen overlay hidden">
+          <div class="dialog pause-card">
+            <div class="dialog-kick">FLIGHT DEBRIEF</div>
+            <h2>行动暂停</h2>
+            <p class="dialog-sub">下方为完整操作说明，鼠标驾驶需点击画面重新锁定鼠标。</p>
+            <div class="controls-grid">
+              <div class="control-group">
+                <h3>飞行</h3>
+                <p><kbd>↑</kbd><kbd>↓</kbd><span>抬头 / 低头</span></p>
+                <p><kbd>←</kbd><kbd>→</kbd><span>左右滚转</span></p>
+                <p><kbd>A</kbd><kbd>D</kbd><span>左右偏航</span></p>
+                <p><kbd>W</kbd><kbd>S</kbd><span>加 / 减油门</span></p>
+                <p><kbd>Shift</kbd><span>加力燃烧 / 热诱弹规避</span></p>
+                <p><kbd>鼠标</kbd><span>俯仰 / 滚转（需锁定）</span></p>
+              </div>
+              <div class="control-group">
+                <h3>战斗</h3>
+                <p><kbd>Space</kbd><kbd>左键</kbd><span>30mm 机炮</span></p>
+                <p><kbd>R</kbd><kbd>右键</kbd><span>发射空空导弹（需锁定）</span></p>
+                <p><kbd>G</kbd><span>火箭弹（CCIP 落点）</span></p>
+                <p><kbd>X</kbd><span>热诱弹</span></p>
+                <p><kbd>T</kbd><span>切换空中目标</span></p>
+                <p><kbd>C</kbd><span>追尾 / 座舱视角</span></p>
+              </div>
+            </div>
+            <div class="dialog-actions">
+              <button id="btn-resume" class="btn primary compact" type="button"><span class="btn-title">继续行动</span><span class="btn-arrow">→</span></button>
+              <button id="btn-restart" class="btn ghost compact" type="button"><span class="btn-title">重新出击</span></button>
+              <button id="btn-quit" class="btn ghost compact" type="button"><span class="btn-title">返回主菜单</span></button>
+            </div>
+            <div class="dialog-note">训练提示：加力会快速消耗能量；低空高速时提前拉起。导弹可通过释放热诱弹引开。</div>
+          </div>
+        </section>
+
+        <section id="screen-result" class="screen overlay hidden">
+          <div class="dialog result-card">
+            <div class="dialog-kick" id="result-kicker">MISSION COMPLETE</div>
+            <h2 id="result-title">任务完成</h2>
+            <p class="dialog-sub" id="result-sub">敌方防空体系已被压制，战区制空权回到己方手中。</p>
+            <div class="result-stats">
+              <div><span>最终得分</span><b id="result-score">0</b></div>
+              <div><span>行动用时</span><b id="result-time">00:00</b></div>
+              <div><span>击落敌机</span><b id="result-air">0 / 6</b></div>
+              <div><span>摧毁防空</span><b id="result-sam">0 / 2</b></div>
+              <div><span>摧毁雷达</span><b id="result-radar">0 / 1</b></div>
+              <div><span>机炮命中率</span><b id="result-accuracy">0%</b></div>
+            </div>
+            <div class="dialog-actions">
+              <button id="btn-again" class="btn primary compact" type="button"><span class="btn-title">再次出击</span><span class="btn-arrow">→</span></button>
+              <button id="btn-result-menu" class="btn ghost compact" type="button"><span class="btn-title">返回主菜单</span></button>
+            </div>
+            <div class="dialog-note" id="result-note"></div>
+          </div>
+        </section>
+      </div>
+    </div>
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>

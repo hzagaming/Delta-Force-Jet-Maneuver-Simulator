@@ -1,0 +1,404 @@
+import * as THREE from 'three';
+
+const TAU = Math.PI * 2;
+
+const VARIANTS = {
+  player: {
+    skin: 0x69727d,
+    dark: 0x343a42,
+    wing: 0x59626c,
+    accent: 0xf0b84b,
+    glass: 0x1d455f,
+    number: 'DF-07',
+  },
+  showcase: {
+    skin: 0x8d969f,
+    dark: 0x454c55,
+    wing: 0x7d8792,
+    accent: 0x38e0c6,
+    glass: 0x184058,
+    number: 'DF-00',
+  },
+  enemy: {
+    skin: 0x3f4247,
+    dark: 0x1e2125,
+    wing: 0x34383d,
+    accent: 0xe04a35,
+    glass: 0x19232b,
+    number: 'VX-13',
+  },
+};
+
+function makeLabelTexture(text, color) {
+  const canvas = document.createElement('canvas');
+  canvas.width = 512;
+  canvas.height = 160;
+  const ctx = canvas.getContext('2d');
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  ctx.font = '700 108px Arial, sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillStyle = `#${new THREE.Color(color).getHexString()}`;
+  ctx.fillText(text, 256, 82);
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  texture.anisotropy = 4;
+  return texture;
+}
+
+function wingGeometry(points, thickness, mirror = false) {
+  let pts = mirror ? points.map(([x, z]) => [-x, z]).reverse() : points.slice();
+  const shape = new THREE.Shape();
+  shape.moveTo(pts[0][0], pts[0][1]);
+  for (let i = 1; i < pts.length; i++) shape.lineTo(pts[i][0], pts[i][1]);
+  shape.closePath();
+  const geo = new THREE.ExtrudeGeometry(shape, { depth: thickness, bevelEnabled: false, steps: 1, curveSegments: 1 });
+  geo.rotateX(Math.PI / 2);
+  geo.translate(0, thickness / 2, 0);
+  return geo;
+}
+
+function finGeometry(pointsZY, thickness) {
+  const shape = new THREE.Shape();
+  shape.moveTo(-pointsZY[0][0], pointsZY[0][1]);
+  for (let i = 1; i < pointsZY.length; i++) shape.lineTo(-pointsZY[i][0], pointsZY[i][1]);
+  shape.closePath();
+  const geo = new THREE.ExtrudeGeometry(shape, { depth: thickness, bevelEnabled: false, steps: 1, curveSegments: 1 });
+  geo.translate(0, 0, -thickness / 2);
+  geo.rotateY(Math.PI / 2);
+  return geo;
+}
+
+function addMesh(parent, geometry, material, options = {}) {
+  const mesh = new THREE.Mesh(geometry, material);
+  if (options.position) mesh.position.set(...options.position);
+  if (options.rotation) mesh.rotation.set(...options.rotation);
+  if (options.scale) mesh.scale.set(...options.scale);
+  mesh.castShadow = options.castShadow ?? false;
+  mesh.receiveShadow = options.receiveShadow ?? false;
+  parent.add(mesh);
+  return mesh;
+}
+
+export function createJetModel({ variant = 'player', showMissiles = true } = {}) {
+  const palette = VARIANTS[variant] || VARIANTS.player;
+  const group = new THREE.Group();
+  group.name = `${variant}-jet`;
+
+  const skin = new THREE.MeshStandardMaterial({
+    color: palette.skin, metalness: 0.55, roughness: 0.36, envMapIntensity: 1.25,
+  });
+  const dark = new THREE.MeshStandardMaterial({
+    color: palette.dark, metalness: 0.45, roughness: 0.48, envMapIntensity: 1.0,
+  });
+  const wingMat = new THREE.MeshStandardMaterial({
+    color: palette.wing, metalness: 0.55, roughness: 0.4, envMapIntensity: 1.15,
+  });
+  const accent = new THREE.MeshStandardMaterial({
+    color: palette.accent, metalness: 0.35, roughness: 0.38, emissive: palette.accent, emissiveIntensity: 0.08,
+  });
+  const glass = new THREE.MeshPhysicalMaterial({
+    color: palette.glass, metalness: 0.0, roughness: 0.04, transparent: true, opacity: 0.58,
+    clearcoat: 1, clearcoatRoughness: 0.04, envMapIntensity: 2.2, depthWrite: false,
+  });
+  const nozzleMat = new THREE.MeshStandardMaterial({ color: 0x262a30, metalness: 0.9, roughness: 0.32 });
+  const black = new THREE.MeshStandardMaterial({ color: 0x090b0d, metalness: 0.2, roughness: 0.85 });
+  const pilotMat = new THREE.MeshStandardMaterial({ color: 0x9da5ab, metalness: 0.1, roughness: 0.6 });
+  const flameOuterMat = new THREE.MeshBasicMaterial({
+    color: 0xff5a14, transparent: true, opacity: 0.35, blending: THREE.AdditiveBlending,
+    depthWrite: false, side: THREE.DoubleSide, toneMapped: false,
+  });
+  const flameInnerMat = new THREE.MeshBasicMaterial({
+    color: 0x8edbff, transparent: true, opacity: 0.5, blending: THREE.AdditiveBlending,
+    depthWrite: false, side: THREE.DoubleSide, toneMapped: false,
+  });
+
+  // Fuselage (lathe profile along Z, nose at -Z)
+  const profile = [
+    [0.02, -9.15], [0.16, -8.9], [0.34, -8.25], [0.52, -7.3], [0.7, -6.1],
+    [0.84, -4.6], [0.94, -2.9], [1.0, -1.0], [0.98, 0.9], [0.9, 2.7],
+    [0.77, 4.4], [0.61, 5.9], [0.48, 7.0], [0.42, 7.75],
+  ].map(([r, z]) => new THREE.Vector2(r, z));
+  const fuselageGeo = new THREE.LatheGeometry(profile, 24);
+  fuselageGeo.rotateX(Math.PI / 2);
+  addMesh(group, fuselageGeo, skin, { castShadow: true, receiveShadow: true });
+
+  // Nose sensor tip
+  addMesh(group, new THREE.ConeGeometry(0.1, 0.55, 10), dark, {
+    position: [0, -0.02, -9.25], rotation: [-Math.PI / 2, 0, 0],
+  });
+
+  // Wings
+  const wingPoints = [
+    [0.82, -2.35], [5.95, 2.28], [5.95, 3.18], [0.82, 4.72],
+  ];
+  for (const mirror of [false, true]) {
+    addMesh(group, wingGeometry(wingPoints, 0.17, mirror), wingMat, {
+      position: [0, 0.57, 0], castShadow: true, receiveShadow: true,
+    });
+    // Wing stripe
+    addMesh(group, new THREE.BoxGeometry(1.7, 0.016, 0.42), accent, {
+      position: [mirror ? -3.55 : 3.55, 0.664, 2.5],
+    });
+  }
+
+  // Canards
+  const canardPoints = [
+    [0.58, -5.5], [2.2, -4.78], [2.2, -4.38], [0.58, -3.9],
+  ];
+  for (const mirror of [false, true]) {
+    addMesh(group, wingGeometry(canardPoints, 0.1, mirror), wingMat, {
+      position: [0, 0.48, 0], castShadow: true,
+    });
+  }
+
+  // Twin vertical tails
+  const finPoints = [
+    [4.35, 0], [6.35, 0], [6.05, 2.25], [4.95, 2.25],
+  ];
+  const fins = [];
+  for (const side of [-1, 1]) {
+    const finGroup = new THREE.Group();
+    finGroup.position.set(side * 0.92, 0.58, 0);
+    finGroup.rotation.z = side * -0.17;
+    addMesh(finGroup, finGeometry(finPoints, 0.14), wingMat, { castShadow: true });
+    addMesh(finGroup, new THREE.BoxGeometry(0.17, 0.2, 1.15), accent, {
+      position: [0, 2.06, 5.55],
+    });
+    group.add(finGroup);
+    fins.push(finGroup);
+  }
+
+  // Horizontal stabilizers (animated as elevators)
+  const stabilizerPoints = [
+    [0.6, 5.35], [2.95, 6.25], [2.95, 6.95], [0.6, 7.4],
+  ];
+  const elevators = [];
+  for (const mirror of [false, true]) {
+    const pivot = new THREE.Group();
+    pivot.position.set(0, 0.54, 5.5);
+    const geo = wingGeometry(stabilizerPoints, 0.12, mirror);
+    geo.translate(0, 0, -5.5);
+    addMesh(pivot, geo, wingMat, { castShadow: true });
+    group.add(pivot);
+    elevators.push(pivot);
+  }
+
+  // Ailerons on the wing trailing edge
+  const ailerons = [];
+  for (const side of [-1, 1]) {
+    const pivot = new THREE.Group();
+    pivot.position.set(side * 4.35, 0.58, 3.62);
+    addMesh(pivot, new THREE.BoxGeometry(1.65, 0.06, 0.52), dark, {
+      position: [0, 0, 0.27],
+    });
+    group.add(pivot);
+    ailerons.push(pivot);
+  }
+
+  // Dorsal spine
+  addMesh(group, new THREE.BoxGeometry(0.46, 0.24, 4.7), skin, {
+    position: [0, 0.8, 0.6], castShadow: true,
+  });
+
+  // Cockpit canopy and pilot
+  const canopyGeo = new THREE.SphereGeometry(1, 24, 14, 0, TAU, 0, Math.PI / 2);
+  const canopy = addMesh(group, canopyGeo, glass, {
+    position: [0, 0.55, -4.3], scale: [0.62, 0.62, 1.78],
+  });
+  canopy.renderOrder = 2;
+  addMesh(group, new THREE.BoxGeometry(0.06, 0.1, 3.15), dark, {
+    position: [0.59, 0.7, -4.3],
+  });
+  addMesh(group, new THREE.BoxGeometry(0.06, 0.1, 3.15), dark, {
+    position: [-0.59, 0.7, -4.3],
+  });
+  addMesh(group, new THREE.SphereGeometry(0.23, 12, 10), pilotMat, {
+    position: [0, 0.9, -4.15],
+  });
+  addMesh(group, new THREE.BoxGeometry(0.34, 0.15, 0.16), black, {
+    position: [0, 0.93, -4.37],
+  });
+
+  // Intakes
+  for (const side of [-1, 1]) {
+    addMesh(group, new THREE.BoxGeometry(0.5, 0.62, 2.7), dark, {
+      position: [side * 0.9, -0.1, -0.6], rotation: [0.04, 0, 0], castShadow: true,
+    });
+    addMesh(group, new THREE.PlaneGeometry(0.4, 0.48), black, {
+      position: [side * 0.9, -0.07, -1.98], rotation: [0, Math.PI, 0],
+    });
+  }
+
+  // Engine nozzles and afterburners
+  const afterburners = [];
+  for (const side of [-1, 1]) {
+    addMesh(group, new THREE.CylinderGeometry(0.42, 0.36, 1.12, 18, 1, true), nozzleMat, {
+      position: [side * 0.52, 0, 8.28], rotation: [Math.PI / 2, 0, 0],
+    });
+    addMesh(group, new THREE.CylinderGeometry(0.36, 0.32, 0.95, 16, 1, true), black, {
+      position: [side * 0.52, 0, 8.26], rotation: [Math.PI / 2, 0, 0],
+    });
+    const flameGroup = new THREE.Group();
+    flameGroup.position.set(side * 0.52, 0, 8.83);
+    const outerGeo = new THREE.ConeGeometry(0.32, 3.0, 14, 1, true);
+    outerGeo.translate(0, 1.6, 0);
+    outerGeo.rotateX(Math.PI / 2);
+    const outer = addMesh(flameGroup, outerGeo, flameOuterMat);
+    const innerGeo = new THREE.ConeGeometry(0.18, 2.0, 12, 1, true);
+    innerGeo.translate(0, 1.1, 0);
+    innerGeo.rotateX(Math.PI / 2);
+    const inner = addMesh(flameGroup, innerGeo, flameInnerMat);
+    outer.renderOrder = 3;
+    inner.renderOrder = 4;
+    group.add(flameGroup);
+    afterburners.push({ group: flameGroup, outer, inner });
+  }
+
+  // Nav lights
+  const redLight = new THREE.MeshBasicMaterial({ color: 0xff4237, toneMapped: false });
+  const greenLight = new THREE.MeshBasicMaterial({ color: 0x52ff82, toneMapped: false });
+  addMesh(group, new THREE.SphereGeometry(0.062, 8, 6), redLight, { position: [-5.92, 0.66, 2.75] });
+  addMesh(group, new THREE.SphereGeometry(0.062, 8, 6), greenLight, { position: [5.92, 0.66, 2.75] });
+
+  // Wing decals
+  const decalMat = new THREE.MeshBasicMaterial({
+    map: makeLabelTexture(palette.number, palette.accent), transparent: true, depthWrite: false,
+    polygonOffset: true, polygonOffsetFactor: -2, toneMapped: false,
+  });
+  for (const side of [-1, 1]) {
+    const decal = addMesh(group, new THREE.PlaneGeometry(1.9, 0.6), decalMat, {
+      position: [side * 3.4, 0.672, 1.45], rotation: [-Math.PI / 2, 0, 0],
+    });
+    decal.renderOrder = 1;
+  }
+
+  // Rocket pods
+  for (const side of [-1, 1]) {
+    addMesh(group, new THREE.CylinderGeometry(0.21, 0.21, 2.2, 12, 1, true), dark, {
+      position: [side * 2.25, 0.1, 0.35], rotation: [Math.PI / 2, 0, 0],
+    });
+    addMesh(group, new THREE.CircleGeometry(0.21, 12), black, {
+      position: [side * 2.25, 0.1, 1.46],
+    });
+  }
+
+  // Under-wing missiles
+  const missiles = [];
+  if (showMissiles) {
+    for (const side of [-1, 1]) {
+      for (const z of [0.25, 1.7]) {
+        const mount = createMissileModel();
+        mount.position.set(side * 3.35, 0.28, z);
+        mount.rotation.x = 0;
+        group.add(mount);
+        missiles.push(mount);
+      }
+    }
+  }
+
+  return {
+    group, variant, palette, materials: { skin, dark, wingMat, accent, glass },
+    canopy, afterburners, elevators, ailerons, missiles, fins,
+  };
+}
+
+export function animateJetModel(parts, state, time) {
+  const { throttle = 0, afterburner = false, pitch = 0, roll = 0 } = state || {};
+  const ab = afterburner ? 1 : 0;
+  const base = 0.22 + throttle * 0.52 + ab * 0.95;
+  parts.afterburners.forEach((flame, index) => {
+    const flicker = 0.92 + 0.06 * Math.sin(time * 43 + index * 2.4) + 0.04 * Math.sin(time * 71 + index * 1.1);
+    const visible = throttle > 0.08;
+    flame.outer.visible = visible;
+    flame.inner.visible = visible;
+    flame.outer.scale.set(1 + ab * 0.12, 1 + ab * 0.12, Math.max(0.05, base * 0.85 * flicker));
+    flame.inner.scale.set(1, 1, Math.max(0.05, base * 0.62 * flicker));
+    flame.outer.material.opacity = 0.08 + throttle * 0.2 + ab * 0.26;
+    flame.inner.material.opacity = 0.16 + throttle * 0.3;
+  });
+  const bank = pitch * -0.25;
+  for (const elevator of parts.elevators) elevator.rotation.x = bank;
+  for (let i = 0; i < parts.ailerons.length; i++) {
+    const sign = i === 0 ? 1 : -1;
+    parts.ailerons[i].rotation.x = roll * sign * 0.36;
+  }
+}
+
+export function setJetVisible(parts, visible) {
+  parts.group.visible = visible;
+}
+
+export function createMissileModel({ flame = false, accentColor = null } = {}) {
+  const group = new THREE.Group();
+  const bodyMat = new THREE.MeshStandardMaterial({ color: 0xd6dbe0, metalness: 0.45, roughness: 0.38 });
+  const darkMat = new THREE.MeshStandardMaterial({ color: 0x3a3f45, metalness: 0.6, roughness: 0.4 });
+  const accentMat = new THREE.MeshStandardMaterial({ color: accentColor ?? 0xd9a33c, metalness: 0.3, roughness: 0.45 });
+
+  const body = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, 2.2, 10), bodyMat);
+  body.rotation.x = Math.PI / 2;
+  body.castShadow = true;
+  group.add(body);
+
+  const nose = new THREE.Mesh(new THREE.ConeGeometry(0.14, 0.5, 10), darkMat);
+  nose.rotation.x = -Math.PI / 2;
+  nose.position.z = -1.35;
+  group.add(nose);
+
+  const band = new THREE.Mesh(new THREE.CylinderGeometry(0.145, 0.145, 0.16, 10), accentMat);
+  band.rotation.x = Math.PI / 2;
+  band.position.z = -0.6;
+  group.add(band);
+
+  const finH = new THREE.Mesh(new THREE.BoxGeometry(0.72, 0.025, 0.45), darkMat);
+  finH.position.z = 0.86;
+  group.add(finH);
+  const finV = new THREE.Mesh(new THREE.BoxGeometry(0.025, 0.72, 0.45), darkMat);
+  finV.position.z = 0.86;
+  group.add(finV);
+
+  let flameMesh = null;
+  let flameMat = null;
+  if (flame) {
+    flameMat = new THREE.MeshBasicMaterial({
+      color: 0xffb04a, transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false,
+    });
+    const geo = new THREE.ConeGeometry(0.14, 1.15, 8, 1, true);
+    geo.translate(0, 0.575, 0);
+    geo.rotateX(Math.PI / 2);
+    flameMesh = new THREE.Mesh(geo, flameMat);
+    flameMesh.position.z = 1.15;
+    flameMesh.renderOrder = 3;
+    group.add(flameMesh);
+  }
+
+  group.userData.flame = flameMesh;
+  group.userData.flameMat = flameMat;
+  return group;
+}
+
+export function createRocketModel() {
+  const group = createMissileModel({ flame: true, accentColor: 0xd94a35 });
+  group.scale.setScalar(0.82);
+  return group;
+}
+
+export function createFlareModel() {
+  const group = new THREE.Group();
+  const core = new THREE.Mesh(
+    new THREE.SphereGeometry(0.18, 8, 6),
+    new THREE.MeshBasicMaterial({ color: 0xfff3c4, toneMapped: false }),
+  );
+  group.add(core);
+  return group;
+}
+
+export function disposeModel(object) {
+  object.traverse((child) => {
+    if (child.geometry) child.geometry.dispose();
+    if (child.material) {
+      if (Array.isArray(child.material)) child.material.forEach((m) => m.dispose());
+      else child.material.dispose();
+    }
+  });
+}

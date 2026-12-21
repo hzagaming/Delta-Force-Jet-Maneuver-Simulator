@@ -1,0 +1,499 @@
+import * as THREE from 'three';
+import { createWorld } from './world.js';
+import { createJetModel, animateJetModel } from './models.js';
+import { Input } from './input.js';
+import { SoundSystem } from './audio.js';
+import { Effects } from './effects.js';
+import { PlayerAircraft } from './aircraft.js';
+import { Weapons } from './weapons.js';
+import { Mission } from './mission.js';
+import { CameraController } from './camera.js';
+import { HUD } from '../ui/hud.js';
+import { UI } from '../ui/ui.js';
+import { PLAYER } from './constants.js';
+
+const SETTINGS_KEY = 'df-jet-maneuver-settings-v1';
+const SHOWCASE_CENTER = new THREE.Vector3(1500, 0, 2100);
+const _showcaseNext = new THREE.Vector3();
+const _showcaseDummy = new THREE.PerspectiveCamera();
+const _showcaseTangent = new THREE.Vector3();
+
+export class Game {
+  constructor({ canvas, hudCanvas }) {
+    this.canvas = canvas;
+    this.hudCanvas = hudCanvas;
+    this.settings = this._loadSettings();
+    this.state = 'loading';
+    this.mode = 'combat';
+    this.score = 0;
+    this.elapsed = 0;
+    this.lives = PLAYER.lives;
+    this.respawnTimer = 0;
+    this._previousState = 'playing';
+    this._lastPointerUnlock = -10000;
+    this.showcaseTime = 0;
+
+    this.renderer = new THREE.WebGLRenderer({
+      canvas,
+      antialias: true,
+      powerPreference: 'high-performance',
+      stencil: false,
+    });
+    this.renderer.setPixelRatio(this._pixelRatio());
+    this.renderer.setSize(window.innerWidth, window.innerHeight, false);
+    this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    this.renderer.toneMappingExposure = 0.86;
+    this.renderer.outputColorSpace = THREE.SRGBColorSpace;
+    this.renderer.shadowMap.enabled = true;
+    this.renderer.shadowMap.type = THREE.PCFShadowMap;
+
+    this.world = createWorld(this.renderer);
+    this.scene = this.world.scene;
+    this.camera = new THREE.PerspectiveCamera(62, window.innerWidth / window.innerHeight, 1.5, 45000);
+    this.cameras = new CameraController(this.camera, this.world.terrainHeight);
+
+    this.sound = new SoundSystem();
+    this.effects = new Effects(this.scene);
+    this.player = new PlayerAircraft(this.scene);
+    this.playerTarget = {
+      id: 'player',
+      kind: 'player',
+      name: '玩家',
+      team: 'player',
+      position: this.player.position,
+      velocity: this.player.velocity,
+      radius: PLAYER.hitRadius,
+      alive: true,
+      health: PLAYER.maxHealth,
+      maxHealth: PLAYER.maxHealth,
+    };
+    this.weapons = new Weapons(this);
+    this.mission = new Mission(this);
+
+    // Menu showcase aircraft.
+    this.showcaseParts = createJetModel({ variant: 'showcase', showMissiles: true });
+    this.showcaseGroup = this.showcaseParts.group;
+    this.showcaseGroup.visible = true;
+    this.scene.add(this.showcaseGroup);
+    this.showcase = {
+      group: this.showcaseGroup,
+      position: this.showcaseGroup.position,
+      forward: new THREE.Vector3(0, 0, -1),
+    };
+
+    this.input = new Input(this.canvas);
+    this.input.mouseFlight = this.settings.mouseFlight;
+    this.input.enable(false);
+
+    this.hud = new HUD(this.hudCanvas);
+    this.ui = new UI(this);
+
+    window.addEventListener('resize', () => this._onResize());
+    document.addEventListener('pointerlockchange', () => this._onPointerLockChange());
+    window.addEventListener('keydown', (event) => this._onGlobalKeyDown(event));
+    this.canvas.addEventListener('click', () => {
+      if (this.state === 'playing' && this.settings.mouseFlight) this.input.requestPointerLock();
+    });
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden && (this.state === 'playing' || this.state === 'dead')) this.pause();
+    });
+
+    this.player.show(false);
+    this._updateShowcase(0);
+    this.cameras.updateMenu(0, this.showcase);
+    this.world.update(0, this.showcase.position);
+    this.state = 'menu';
+    this.ui.showMenu();
+  }
+
+  _loadSettings() {
+    const defaults = { mouseFlight: true, quality: 'high', muted: false };
+    try {
+      const parsed = JSON.parse(localStorage.getItem(SETTINGS_KEY) || '{}');
+      const quality = ['high', 'medium', 'low'].includes(parsed.quality) ? parsed.quality : defaults.quality;
+      return {
+        mouseFlight: typeof parsed.mouseFlight === 'boolean' ? parsed.mouseFlight : defaults.mouseFlight,
+        quality,
+        muted: typeof parsed.muted === 'boolean' ? parsed.muted : defaults.muted,
+      };
+    } catch {
+      return defaults;
+    }
+  }
+
+  _saveSettings() {
+    try {
+      localStorage.setItem(SETTINGS_KEY, JSON.stringify(this.settings));
+    } catch {
+      /* storage can be unavailable in private mode */
+    }
+  }
+
+  _pixelRatio() {
+    const dpr = window.devicePixelRatio || 1;
+    if (this.settings.quality === 'medium') return Math.min(dpr, 1.2);
+    if (this.settings.quality === 'low') return Math.min(dpr, 0.85);
+    return Math.min(dpr, 1.6);
+  }
+
+  setQuality(quality) {
+    if (!['high', 'medium', 'low'].includes(quality)) return;
+    this.settings.quality = quality;
+    this.renderer.setPixelRatio(this._pixelRatio());
+    this.renderer.setSize(window.innerWidth, window.innerHeight, false);
+    this._saveSettings();
+    this.ui._updateSettingsUI();
+  }
+
+  setMouseFlight(enabled) {
+    this.settings.mouseFlight = Boolean(enabled);
+    this.input.mouseFlight = this.settings.mouseFlight;
+    if (!this.settings.mouseFlight) this.input.exitPointerLock();
+    this._saveSettings();
+    this.ui._updateSettingsUI();
+  }
+
+  toggleMute() {
+    this.settings.muted = !this.settings.muted;
+    if (this.sound.ready) this.sound.setMuted(this.settings.muted);
+    this._saveSettings();
+    if (this.state === 'playing' || this.state === 'dead') {
+      this.ui.radio(this.settings.muted ? '音效已关闭' : '音效已开启');
+    }
+  }
+
+  _onResize() {
+    const w = window.innerWidth;
+    const h = window.innerHeight;
+    this.renderer.setPixelRatio(this._pixelRatio());
+    this.renderer.setSize(w, h, false);
+    this.camera.aspect = w / h;
+    this.camera.updateProjectionMatrix();
+    this.hud.resize();
+  }
+
+  _onPointerLockChange() {
+    if (document.pointerLockElement === this.canvas) return;
+    this._lastPointerUnlock = performance.now();
+    if ((this.state === 'playing' || this.state === 'dead') && this.settings.mouseFlight) {
+      this.pause();
+    }
+  }
+
+  _onGlobalKeyDown(event) {
+    if (event.repeat) return;
+    if (event.code === 'Escape') {
+      if (performance.now() - this._lastPointerUnlock < 300) return;
+      if (this.state === 'playing' || this.state === 'dead' || this.state === 'paused') {
+        event.preventDefault();
+        this.togglePause();
+      }
+    } else if (event.code === 'KeyH') {
+      if (this.state === 'playing' || this.state === 'dead' || this.state === 'paused') {
+        event.preventDefault();
+        this.togglePause();
+      }
+    } else if (event.code === 'KeyM') {
+      this.toggleMute();
+    }
+  }
+
+  start() {
+    this.lastTime = performance.now();
+    this.running = true;
+    requestAnimationFrame(this._frame);
+  }
+
+  _frame = (now) => {
+    if (!this.running) return;
+    let dt = (now - this.lastTime) / 1000;
+    this.lastTime = now;
+    if (!Number.isFinite(dt) || dt < 0) dt = 0;
+    dt = Math.min(dt, 0.05);
+
+    this.update(dt);
+    this.renderer.render(this.scene, this.camera);
+    this.hud.draw(this);
+    this.ui.update();
+    this.input.clearEdges();
+    requestAnimationFrame(this._frame);
+  };
+
+  update(dt) {
+    if (this.state === 'menu') {
+      this._updateShowcase(dt);
+      this.cameras.updateMenu(dt, this.showcase);
+      this.world.update(dt, this.showcase.position);
+      if (this.sound.ready) this.sound.update({ active: false });
+      return;
+    }
+    if (this.state === 'paused' || this.state === 'victory' || this.state === 'defeat') return;
+
+    this.elapsed += dt;
+
+    if (this.state === 'playing') {
+      const controls = this.input.getFlightInput(dt);
+      if (this.input.wasPressed('KeyC')) this.cameras.toggleMode();
+      this.player.update(dt, controls);
+      if (this.player.alive) this._checkWorldCollision();
+      this.mission.update(dt);
+      if (this.state === 'playing') this._checkEnemyCollision();
+      this.weapons.update(dt, this.state === 'playing');
+    } else if (this.state === 'dead') {
+      this.respawnTimer -= dt;
+      this.mission.update(dt);
+      this.weapons.update(dt, false);
+      if (this.respawnTimer <= 0) this._respawnPlayer();
+    }
+
+    if (this.state !== 'playing' && this.state !== 'dead') {
+      if (this.sound.ready) this.sound.update({ active: false });
+      return;
+    }
+
+    const player = this.player;
+    this.sound.update({
+      throttle: player.throttle,
+      afterburner: player.afterburner,
+      speed: player.speed,
+      active: this.state === 'playing' && player.alive,
+      g: player.gForce,
+    });
+    if (this.state === 'dead') this.cameras.updateDeath(dt);
+    else this.cameras.updateFlight(dt, player);
+    this.effects.update(dt, this.camera, this.renderer);
+    this.world.update(dt, player.position);
+  }
+
+  _updateShowcase(dt) {
+    this.showcaseTime += dt;
+    const time = this.showcaseTime;
+    const angle = time * 0.055 + 0.55;
+    const radius = 1350;
+    const altitude = 1150 + Math.sin(time * 0.31) * 26;
+    const pos = this.showcase.position;
+    pos.set(
+      SHOWCASE_CENTER.x + Math.cos(angle) * radius,
+      altitude,
+      SHOWCASE_CENTER.z + Math.sin(angle) * radius,
+    );
+    _showcaseTangent.set(-Math.sin(angle), 0, Math.cos(angle)).normalize();
+    _showcaseNext.copy(pos).addScaledVector(_showcaseTangent, 260);
+    _showcaseDummy.position.copy(pos);
+    _showcaseDummy.up.set(0, 1, 0);
+    _showcaseDummy.lookAt(_showcaseNext);
+    _showcaseDummy.rotateZ(-0.3);
+    this.showcase.group.quaternion.copy(_showcaseDummy.quaternion);
+    this.showcase.forward.copy(_showcaseTangent);
+    animateJetModel(this.showcaseParts, {
+      throttle: 0.86,
+      afterburner: true,
+      pitch: 0,
+      roll: 0.45,
+    }, time);
+  }
+
+  startMission(mode) {
+    this.mode = mode === 'free' ? 'free' : 'combat';
+    this.score = 0;
+    this.elapsed = 0;
+    this.lives = this.mode === 'combat' ? PLAYER.lives : Infinity;
+    this.respawnTimer = 0;
+
+    this.effects.clear();
+    this.weapons.reset();
+    this.player.reset();
+    this.playerTarget.alive = true;
+    this.playerTarget.health = this.player.health;
+    this.mission.start(this.mode);
+    this.weapons.autoSelectTarget();
+
+    this.cameras.mode = 'chase';
+    this.cameras.snapFlight(this.player);
+    this.player.show(true);
+    this.showcaseGroup.visible = false;
+
+    this.state = 'playing';
+    this.input.enable(true);
+    this.sound.init();
+    this.sound.setMuted(this.settings.muted);
+
+    this.ui.enterFlight(this.mode, this.mission.getObjectives());
+    if (this.mode === 'combat') {
+      this.ui.banner('SORTIE 01 · 制空作战', '夺取制空权', '击落 6 架敌机，摧毁 2 个防空阵地与 1 座雷达站', 3800);
+      this.ui.radio('指挥中心：敌机正在接近，保持雷达警戒。');
+    } else {
+      this.ui.banner('FREE FLIGHT', '自由飞行', '熟悉机体响应、地形与各种机动', 3200);
+      this.ui.radio('训练空域已开放，自由探索沙洲山谷。');
+    }
+    this.input.requestPointerLock();
+  }
+
+  restartMission() {
+    this.startMission(this.mode);
+  }
+
+  pause() {
+    if (this.state !== 'playing' && this.state !== 'dead') return;
+    this._previousState = this.state;
+    this.state = 'paused';
+    this.input.enable(false);
+    this.input.exitPointerLock();
+    if (this.sound.ready) this.sound.update({ active: false });
+    this.ui.showPause();
+  }
+
+  resume() {
+    if (this.state !== 'paused') return;
+    this.state = this._previousState;
+    this.input.enable(this.state === 'playing');
+    this.ui.hidePause();
+    if (this.settings.mouseFlight) this.input.requestPointerLock();
+  }
+
+  togglePause() {
+    if (this.state === 'playing' || this.state === 'dead') this.pause();
+    else if (this.state === 'paused') this.resume();
+  }
+
+  quitToMenu() {
+    this.input.enable(false);
+    this.input.exitPointerLock();
+    this.mission.clear();
+    this.weapons.reset();
+    this.effects.clear();
+    this.player.show(false);
+    this.playerTarget.alive = false;
+    this.state = 'menu';
+    this.showcaseTime = 0;
+    this.cameras.menuTime = 0;
+    this.showcaseGroup.visible = true;
+    if (this.sound.ready) this.sound.update({ active: false });
+    this._updateShowcase(0);
+    this.cameras.updateMenu(0, this.showcase);
+    this.ui.showMenu();
+  }
+
+  endMission(outcome) {
+    if (this.state === 'victory' || this.state === 'defeat') return;
+    this.state = outcome;
+    this.input.enable(false);
+    this.input.exitPointerLock();
+    if (this.sound.ready) this.sound.update({ active: false });
+    const shots = this.weapons.stats.shots;
+    const hits = this.weapons.stats.hits;
+    const accuracy = shots > 0 ? Math.round((hits / shots) * 100) : 0;
+    this.ui.showResult({
+      outcome,
+      score: this.score,
+      time: this.elapsed,
+      air: this.mission.kills.air,
+      airGoal: this.mission.goals.air,
+      sam: this.mission.kills.sam,
+      samGoal: this.mission.goals.sam,
+      radar: this.mission.kills.radar,
+      radarGoal: this.mission.goals.radar,
+      accuracy,
+    });
+  }
+
+  _checkWorldCollision() {
+    if (!this.player.alive) return;
+    const p = this.player.position;
+    const ground = Math.max(0, this.world.terrainHeight(p.x, p.z));
+    if (p.y <= ground + 3 || Math.abs(p.x) > 14500 || Math.abs(p.z) > 14500) {
+      this._playerLost('crash');
+      return;
+    }
+    for (const collider of this.world.colliders) {
+      if (
+        p.x > collider.minX && p.x < collider.maxX &&
+        p.z > collider.minZ && p.z < collider.maxZ &&
+        p.y < collider.top
+      ) {
+        this._playerLost('crash');
+        return;
+      }
+    }
+  }
+
+  _checkEnemyCollision() {
+    if (!this.player.alive) return;
+    const player = this.player;
+    for (const enemy of this.mission.enemyJets) {
+      if (!enemy.alive) continue;
+      const distSq = enemy.position.distanceToSquared(player.position);
+      if (distSq < 13.5 * 13.5) {
+        this.mission.damageTarget(enemy.target, 999, 'collision', enemy.position);
+        if (this.state === 'playing') this.damagePlayer(160, 'collision');
+        break;
+      }
+    }
+  }
+
+  damagePlayer(amount, source) {
+    if (this.state !== 'playing' || !this.player.alive) return;
+    const took = this.player.takeDamage(amount);
+    if (took && this.player.health <= 0) this._playerLost('damage');
+  }
+
+  _playerLost(reason) {
+    if (this.state !== 'playing') return;
+    const player = this.player;
+    player.health = 0;
+    player.alive = false;
+    this.playerTarget.alive = false;
+    player.show(false);
+    this.effects.explosion(player.position, 1.6, { ground: reason === 'crash' || reason === 'collision' });
+    this.sound.explosion(1);
+    this.cameras.startDeath(player.position);
+    this.input.enable(false);
+    this.state = 'dead';
+    this.respawnTimer = PLAYER.respawnDelay;
+    if (this.mode === 'combat') this.lives -= 1;
+    if (this.mode === 'combat' && this.lives <= 0) {
+      this.endMission('defeat');
+      return;
+    }
+    this.ui.radio('机体损毁，正在重新部署…');
+  }
+
+  _respawnPlayer() {
+    if (this.mode === 'combat' && this.lives <= 0) {
+      this.endMission('defeat');
+      return;
+    }
+    this.player.reset();
+    this.player.show(true);
+    this.playerTarget.alive = true;
+    this.playerTarget.health = this.player.health;
+    this.state = 'playing';
+    this.cameras.snapFlight(this.player);
+    this.input.enable(true);
+    this.weapons.autoSelectTarget();
+    this.ui.hideRespawn();
+    this.ui.radio(this.mode === 'combat' ? '重新部署完成，继续行动。' : '重新部署完成。');
+  }
+
+  radio(text) {
+    this.ui.radio(text);
+  }
+
+  registerKill(target, points, source = 'gun', label = null) {
+    this.score += points;
+    this.player.killMarker = Math.max(this.player.killMarker, 0.85);
+    const sourceName = {
+      gun: '机炮', missile: '空空导弹', rocket: '火箭弹', crash: '坠毁', collision: '撞毁',
+    }[source] || '';
+    let text;
+    if (target?.kind === 'jet') {
+      text = label ? `${label}  +${points}` : `击落 ${target.name}${sourceName ? ' · ' + sourceName : ''}  +${points}`;
+    } else if (target) {
+      const verb = target.kind === 'sam' ? '摧毁防空阵地' : '摧毁雷达站';
+      text = `${verb}${sourceName ? ' · ' + sourceName : ''}  +${points}`;
+    } else {
+      text = label || `战果确认  +${points}`;
+    }
+    this.ui.killFeed(text, target?.kind === 'jet' ? '' : 'warn');
+  }
+}
