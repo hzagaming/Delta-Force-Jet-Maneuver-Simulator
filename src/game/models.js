@@ -137,15 +137,15 @@ function addF45ARocketPod(group, side, materials) {
     pod.add(tip);
   }
 
-  const pylon = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.36, 0.9), materials.dark);
-  pylon.position.set(0, 0.43, 0.15);
+  const pylon = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.3, 0.9), materials.dark);
+  pylon.position.set(0, 0.29, 0.15);
   pod.add(pylon);
 
   group.add(pod);
   return pod;
 }
 
-function addF45ADetails(group, config, materials, rocketPods) {
+function addF45ADetails(group, config, materials, rocketPods, palette, variant) {
   const pilot = new THREE.Group();
   const helmet = new THREE.Mesh(new THREE.SphereGeometry(0.17, 14, 12), materials.wing);
   helmet.position.set(0, 0.34, -3.02);
@@ -157,6 +157,41 @@ function addF45ADetails(group, config, materials, rocketPods) {
   headrest.position.set(0, 0.24, -2.6);
   pilot.add(helmet, visor, torso, headrest);
   group.add(pilot);
+
+  for (const z of [-3.08, -3.68]) {
+    const bow = new THREE.Mesh(new THREE.TorusGeometry(1, 0.013, 5, 26, Math.PI), materials.dark);
+    bow.scale.set(0.635, 0.55, 1);
+    bow.position.set(0, 0.212, z);
+    group.add(bow);
+  }
+
+  const markingColor = variant === 'showcase' ? palette.dark : palette.accent;
+  const markingTexture = makeLabelTexture('F-45A', markingColor);
+  if (variant === 'showcase') {
+    markingTexture.center.set(0.5, 0.5);
+    markingTexture.rotation = Math.PI;
+  }
+  const markingMaterial = new THREE.MeshBasicMaterial({
+    map: markingTexture,
+    transparent: true,
+    depthWrite: false,
+    polygonOffset: true,
+    polygonOffsetFactor: -2,
+    toneMapped: false,
+  });
+  for (const side of [-1, 1]) {
+    const marking = new THREE.Mesh(new THREE.PlaneGeometry(1.9, 0.59), markingMaterial);
+    marking.rotation.x = -Math.PI / 2;
+    marking.position.set(side * 4.35, -0.844, 2.3);
+    group.add(marking);
+  }
+
+  for (const side of [-1, 1]) {
+    const seam = new THREE.Mesh(new THREE.BoxGeometry(4.6, 0.012, 0.035), materials.dark);
+    seam.position.set(side * 3.3, -0.851, 4.547);
+    seam.rotation.y = side * -0.1514;
+    group.add(seam);
+  }
 
   const pitot = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 0.65, 6), materials.dark);
   pitot.rotation.x = Math.PI / 2;
@@ -605,7 +640,7 @@ function createGlbJetModel({ variant, showMissiles, airframeKey, rocketPods = 0 
   group.add(root);
 
   const details = airframeKey === 'f45a'
-    ? addF45ADetails(group, config, materials, rocketPods)
+    ? addF45ADetails(group, config, materials, rocketPods, palette, variant)
     : { gunMuzzle: null, rocketPods: [] };
 
   const afterburners = addGlbAfterburners(group, config, materials);

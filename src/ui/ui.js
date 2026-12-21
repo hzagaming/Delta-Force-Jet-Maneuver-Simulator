@@ -117,7 +117,7 @@ export class UI {
     const axesButton = this.dom['btn-axes'];
     if (axesButton) {
       axesButton.setAttribute('aria-pressed', String(this.game.settings.axes));
-      axesButton.setAttribute('aria-label', this.game.settings.axes ? '隐藏机体坐标轴' : '显示机体坐标轴');
+      axesButton.setAttribute('aria-label', this.game.settings.axes ? '隐藏 3D 坐标轴' : '显示 3D 坐标轴');
     }
     document.querySelectorAll('#quality-control button').forEach((button) => {
       button.classList.toggle('active', button.dataset.quality === this.game.settings.quality);
@@ -175,7 +175,7 @@ export class UI {
     if (mode === 'combat') {
       this.dom['mission-title'].textContent = '制空作战';
       this.dom['mission-mode-chip'].textContent = 'COMBAT';
-      this.dom['mission-note'].textContent = '僚机会协助攻击机头前方的敌机；优先击落敌机并压制防空，雷达告警时释放热诱弹。';
+      this.dom['mission-note'].textContent = '僚机会协助攻击前方敌机；优先处理敌机与防空。';
     } else if (aimMode) {
       this.dom['mission-title'].textContent = '瞄准练习';
       this.dom['mission-mode-chip'].textContent = 'AIM';

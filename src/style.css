@@ -246,6 +246,17 @@ button {
   padding-top: 8px;
 }
 
+.tag-link {
+  color: var(--muted);
+  text-decoration: none;
+  border-bottom: 1px solid rgba(109, 245, 223, 0.25);
+  letter-spacing: 0.05em;
+}
+
+.tag-link:hover {
+  color: var(--cyan);
+}
+
 .tag i {
   width: 4px;
   height: 4px;
@@ -532,21 +543,6 @@ button {
   white-space: nowrap;
 }
 
-.feature-row {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
-.feature-row span {
-  padding: 5px 11px;
-  border: 1px solid rgba(127, 224, 219, 0.16);
-  background: rgba(4, 17, 22, 0.45);
-  color: var(--muted);
-  font-size: 11px;
-  letter-spacing: 0.08em;
-}
-
 .menu-side {
   align-self: center;
   display: flex;
@@ -601,39 +597,6 @@ button {
   color: var(--ink);
   font-weight: 600;
   text-align: right;
-}
-
-.spec-note {
-  margin-top: 14px;
-  color: var(--dim);
-  font-size: 11px;
-  line-height: 1.5;
-}
-
-.hero-hint {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  padding-left: 8px;
-  color: var(--cyan);
-  font-size: 12px;
-  letter-spacing: 0.2em;
-}
-
-.hero-hint small {
-  color: var(--dim);
-  letter-spacing: 0.05em;
-  font-size: 11px;
-}
-
-.hero-hint a {
-  color: var(--muted);
-  text-decoration: none;
-  border-bottom: 1px solid rgba(109, 245, 223, 0.25);
-}
-
-.hero-hint a:hover {
-  color: var(--cyan);
 }
 
 .menu-footer {
@@ -1507,8 +1470,7 @@ kbd {
 
 @media (max-width: 1000px) {
   .controls-hint,
-  .controls-strip,
-  .feature-row {
+  .controls-strip {
     display: none;
   }
 }
