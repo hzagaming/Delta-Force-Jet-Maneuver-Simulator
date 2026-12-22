@@ -653,6 +653,21 @@ kbd {
   white-space: nowrap;
 }
 
+.meta-links {
+  display: none;
+  letter-spacing: 0.12em;
+}
+
+.meta-links a {
+  color: var(--muted);
+  text-decoration: none;
+  border-bottom: 1px solid rgba(109, 245, 223, 0.25);
+}
+
+.meta-links a:hover {
+  color: var(--cyan);
+}
+
 .meta-credit {
   display: none;
   letter-spacing: 0.1em;
@@ -2209,6 +2224,9 @@ kbd {
   .menu-meta {
     align-items: flex-start;
     text-align: left;
+  }
+  .meta-links {
+    display: block;
   }
   .mission-panel {
     width: 260px;

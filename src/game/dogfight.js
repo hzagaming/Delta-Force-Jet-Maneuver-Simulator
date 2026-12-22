@@ -179,7 +179,7 @@ export class DogfightAssistant {
     _target.divideScalar(Math.max(dist, 0.001));
     if (dist < 1650 && _target.dot(player.forward) > 0.985) {
       if (weapons.godWeapon === 'rocket') weapons.tryFireRocket();
-      else weapons.tryFireGun();
+      else weapons.tryFireGun(false);
     }
   }
 

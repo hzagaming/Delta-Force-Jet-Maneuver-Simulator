@@ -178,6 +178,10 @@ export class Weapons {
     return this.mission.getTargets().filter((t) => t.alive && t.kind === 'jet');
   }
 
+  isAiControlling() {
+    return this.game.mode === 'god' && Boolean(this.game.dogfight?.enabled);
+  }
+
   autoSelectTarget() {
     const aimMode = this.game.mode === 'aim';
     const targets = aimMode ? this.getPracticeTargets() : this.getAirTargets();
@@ -189,9 +193,10 @@ export class Weapons {
     }
     const player = this.player;
     targets.sort((a, b) => a.position.distanceToSquared(player.position) - b.position.distanceToSquared(player.position));
+    const aimDir = this.getAimDirection(_gunDir, !this.isAiControlling());
     const inFront = targets.find((t) => {
       _aim.copy(t.position).sub(player.position).normalize();
-      return _aim.dot(player.forward) > 0.35;
+      return _aim.dot(aimDir) > 0.35;
     });
     this.selectedTarget = inFront || targets[0];
     this.lockProgress = 0;
@@ -238,7 +243,8 @@ export class Weapons {
     _aim.copy(target.position).sub(player.position);
     const dist = _aim.length();
     _aim.normalize();
-    const dot = _aim.dot(player.forward);
+    const aimDir = this.getAimDirection(_gunDir, !this.isAiControlling());
+    const dot = _aim.dot(aimDir);
     const canLock = dist < MISSILE.lockRange && dot > Math.cos(MISSILE.lockCone);
     if (canLock) {
       this.lockProgress = clamp(this.lockProgress + dt / MISSILE.lockTime, 0, 1);
@@ -280,22 +286,26 @@ export class Weapons {
     if (!hit) this.ccip = null;
   }
 
-  getAimRay(origin, direction) {
-    const cameras = this.game.cameras;
-    if (cameras && cameras.mode !== 'god') {
-      origin.copy(this.game.camera.position);
-      this.game.camera.getWorldDirection(direction);
+  getAimDirection(out, useCameraAim = true) {
+    if (useCameraAim && this.game.camera) {
+      this.game.camera.getWorldDirection(out);
       return true;
     }
-    origin.copy(this.player.position);
-    direction.copy(this.player.forward);
+    out.copy(this.player.forward);
     return false;
   }
 
-  getAimAssistInfo() {
+  getAimRay(origin, direction, useCameraAim = true) {
+    const useCamera = this.getAimDirection(direction, useCameraAim);
+    if (useCamera) origin.copy(this.game.camera.position);
+    else origin.copy(this.player.position);
+    return useCamera;
+  }
+
+  getAimAssistInfo(useCameraAim = true) {
     const strengthSetting = clamp((this.game.settings.aimAssist ?? 0) / 100, 0, 1);
     if (strengthSetting <= 0) return null;
-    this.getAimRay(_gunOrigin, _gunDir);
+    this.getAimRay(_gunOrigin, _gunDir, useCameraAim);
     let best = null;
     for (const target of this.mission.getTargets()) {
       if (!target?.alive) continue;
@@ -314,7 +324,7 @@ export class Weapons {
     return best;
   }
 
-  tryFireGun() {
+  tryFireGun(useCameraAim = true) {
     const player = this.player;
     if (this.gunCooldown > 0 || player.ammo.gun <= 0) return;
     this.gunCooldown = 1 / GUN.rate;
@@ -325,8 +335,8 @@ export class Weapons {
     if (muzzle) muzzle.getWorldPosition(_origin);
     else _origin.copy(player.position).addScaledVector(player.forward, 10);
     const spread = GUN.spread;
-    const useCamera = this.getAimRay(_gunOrigin, _gunDir);
-    const assist = this.getAimAssistInfo();
+    const useCamera = this.getAimRay(_gunOrigin, _gunDir, useCameraAim);
+    const assist = this.getAimAssistInfo(useCameraAim);
     if (assist) {
       _aim.copy(assist.target.position).sub(_gunOrigin).normalize();
       _gunDir.lerp(_aim, assist.strength).normalize();

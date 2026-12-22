@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#050505" />
     <link rel="icon" type="image/svg+xml" href="../favicon.svg" />
-    <title>更新公告 · 三角洲行动 制空作战 | v1.10.0</title>
+    <title>更新公告 · 三角洲行动 制空作战 | v1.11.0</title>
     <style>
       :root {
         color-scheme: dark;
@@ -104,14 +104,15 @@
             <small>AIR MANEUVER LAB</small>
           </div>
         </div>
-        <div class="version">UNOFFICIAL FAN TRAINING SIM<br />v1.10.0</div>
+        <div class="version">UNOFFICIAL FAN TRAINING SIM<br />v1.11.0</div>
       </header>
 
       <div class="announcement-layout">
         <aside class="updates-rail" aria-label="更新栏">
           <div class="rail-cap">UPDATE LOG <span>更新栏</span></div>
           <nav class="updates-list">
-            <a class="update-link current active" href="#v1.10.0"><span class="update-version">v1.10.0 <i>NEW</i></span><span class="update-name">准星归位，指哪打哪</span></a>
+            <a class="update-link current active" href="#v1.11.0"><span class="update-version">v1.11.0 <i>NEW</i></span><span class="update-name">瞄准分工，边缘补齐</span></a>
+            <a class="update-link" href="#v1.10.0"><span class="update-version">v1.10.0</span><span class="update-name">准星归位，指哪打哪</span></a>
             <a class="update-link" href="#v1.9.0"><span class="update-version">v1.9.0</span><span class="update-name">转弯更紧，跟随更贴</span></a>
             <a class="update-link" href="#v1.8.0"><span class="update-version">v1.8.0</span><span class="update-name">机动精修，声画并行</span></a>
             <a class="update-link" href="#v1.7.0"><span class="update-version">v1.7.0</span><span class="update-name">俯仰可翻，键位随心</span></a>
@@ -128,20 +129,21 @@
         </aside>
 
         <div class="releases">
-          <article class="release" id="v1.10.0">
+          <article class="release" id="v1.11.0">
             <p class="eyebrow">RELEASE NOTICE · 更新公告</p>
-            <h1>v1.10.0<em>准星归位，指哪打哪</em></h1>
+            <h1>v1.11.0<em>瞄准分工，边缘补齐</em></h1>
             <p class="lead">
-              修复第三人称与第三人称跟随下机炮弹道和屏幕中心准星的偏差：机炮、瞄准辅助与 HUD 统一按相机准星判定，弹道从炮口汇聚到准星射线。
+              全面回归检查后发现：上帝模式 AI 自动机炮沿用机头瞄准，而手动机炮改为屏幕准星，二者在追尾 / 舱内视角下会错位；同时手动目标选择与导弹锁定仍使用机头方向。本版本完成分工修复，并补齐窄屏菜单入口。
             </p>
             <section class="panel">
               <h2>本次变更</h2>
               <ul>
-                <li><div><b>准星精度</b><span>机炮命中判定改为沿相机中心准星射线；第三人称、跟随与舱内视角下，屏幕中心准星对应实际弹着方向。</span></div></li>
-                <li><div><b>辅助一致</b><span>机炮辅助扫描改用相机准星方向与相机原点，HUD 的 ASSIST 强度与实际辅助方向一致。</span></div></li>
-                <li><div><b>弹道汇聚</b><span>弹道仍从机炮炮口发射，但朝准星射线上的命中点汇聚，避免“准星居中标、子弹偏到上方”。</span></div></li>
-                <li><div><b>回归检查</b><span>转弯半径 0.85×、跟随镜头跟随朝向与滚转、鼠标驾驶默认开启、BGM、失速警告音、响应式设置导航、布局工具栏、快捷键表与 I 俯仰翻转均保持正常。</span></div></li>
-                <li><div><b>版本与公告</b><span>8 个分类 75 项参数保持不变；v1.9.0 及更早公告保留在更新栏；README、截图同步至 v1.10.0。</span></div></li>
+                <li><div><b>AI 自动狗斗</b><span>AI 自动机炮恢复使用机头方向与机头瞄准辅助，修复追尾 / 舱内视角下自动机炮偏离的问题。</span></div></li>
+                <li><div><b>手动机炮</b><span>手动开火继续保持屏幕中心准星判定；上帝轨道视角下手动开火也按准星射线命中，不再被机头方向带偏。</span></div></li>
+                <li><div><b>目标选择与锁定</b><span>手动模式下的自动目标选择与导弹锁定改用相机准星方向；AI 自动狗斗仍按机头方向选择目标，互不干扰。</span></div></li>
+                <li><div><b>窄屏菜单</b><span>顶部版本 / 公告 / 模型测试在窄屏隐藏时，菜单底部补上版本号、公告与模型测试入口，避免失去导航。</span></div></li>
+                <li><div><b>回归检查</b><span>转弯半径 0.85×、完全跟随滚转的跟随镜头、鼠标驾驶默认开启、BGM、失速警告音、设置响应式导航、布局工具栏、快捷键表与 I 俯仰翻转均保持正常。</span></div></li>
+                <li><div><b>设置与公告</b><span>8 个分类 75 项参数保持不变；v1.10.0 及更早公告保留在更新栏；README、截图同步至 v1.11.0。</span></div></li>
               </ul>
             </section>
             <div class="actions">
@@ -158,6 +160,28 @@
                 <span>↗</span>
               </a>
             </div>
+            <p class="release-note">
+              手动瞄准统一到屏幕准星，AI 自动狗斗保持机头瞄准；窄屏菜单底部新增公告与模型测试入口。<br />
+              全部既有设置与控制保持兼容。
+            </p>
+          </article>
+
+          <article class="release" id="v1.10.0">
+            <p class="eyebrow">RELEASE ARCHIVE · v1.10.0</p>
+            <h2 class="release-title">v1.10.0<em>准星归位，指哪打哪</em></h2>
+            <p class="lead">
+              修复第三人称与第三人称跟随下机炮弹道和屏幕中心准星的偏差：机炮、瞄准辅助与 HUD 统一按相机准星判定，弹道从炮口汇聚到准星射线。
+            </p>
+            <section class="panel">
+              <h2>本次变更</h2>
+              <ul>
+                <li><div><b>准星精度</b><span>机炮命中判定改为沿相机中心准星射线；第三人称、跟随与舱内视角下，屏幕中心准星对应实际弹着方向。</span></div></li>
+                <li><div><b>辅助一致</b><span>机炮辅助扫描改用相机准星方向与相机原点，HUD 的 ASSIST 强度与实际辅助方向一致。</span></div></li>
+                <li><div><b>弹道汇聚</b><span>弹道仍从机炮炮口发射，但朝准星射线上的命中点汇聚，避免“准星居中标、子弹偏到上方”。</span></div></li>
+                <li><div><b>回归检查</b><span>转弯半径 0.85×、跟随镜头跟随朝向与滚转、鼠标驾驶默认开启、BGM、失速警告音、响应式设置导航、布局工具栏、快捷键表与 I 俯仰翻转均保持正常。</span></div></li>
+                <li><div><b>版本与公告</b><span>8 个分类 75 项参数保持不变；v1.9.0 及更早公告保留在更新栏；README、截图同步至 v1.10.0。</span></div></li>
+              </ul>
+            </section>
             <p class="release-note">
               第三人称机炮现在按屏幕中心准星判定；弹道从炮口向命中点汇聚。<br />
               转弯半径、跟随镜头、BGM 与全部快捷键保持正常。
