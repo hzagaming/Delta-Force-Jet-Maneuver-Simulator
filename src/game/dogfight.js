@@ -97,7 +97,8 @@ export class DogfightAssistant {
     _dummy.up.copy(_up);
     _dummy.lookAt(_target.copy(player.position).add(_direction));
     _qTarget.copy(_dummy.quaternion);
-    const maxTurn = clamp((14 * 9.81) / Math.max(player.speed, 100), 0.3, 1.3);
+    const maxG = player.tuning?.maxG ?? 14;
+    const maxTurn = clamp((maxG * 9.81) / Math.max(player.speed, 100), 0.3, 1.3);
     player.quaternion.rotateTowards(_qTarget, maxTurn * dt);
 
     player.hoverMode = false;

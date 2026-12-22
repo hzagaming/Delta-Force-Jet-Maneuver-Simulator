@@ -1,6 +1,7 @@
 import { formatTime } from './format.js';
 import { MANEUVERS } from '../game/constants.js';
 import { PLAYER_LOADOUTS } from '../game/fleet.js';
+import { SETTINGS_TABS, SETTING_DEFS } from '../game/settings.js';
 
 function formatLives(lives) {
   return Number.isFinite(lives) ? `×${Math.max(0, lives)}` : '×∞';
@@ -18,6 +19,11 @@ export class UI {
     this.tutorialCompleted = new Set();
     this.radioTimer = null;
     this.bannerTimer = null;
+    this.settingsOpen = false;
+    this.settingsTab = 'controls';
+    this.settingsControls = new Map();
+    this.settingsTabButtons = new Map();
+    this.settingsPanels = new Map();
     const ids = [
       'loading', 'screen-menu', 'screen-pause', 'screen-result', 'flight-hud',
       'mission-title', 'mission-mode-chip', 'objective-list', 'mission-note',
@@ -32,10 +38,12 @@ export class UI {
       'respawn-overlay', 'respawn-count', 'respawn-lives',
       'result-kicker', 'result-title', 'result-sub', 'result-score', 'result-time',
       'result-air', 'result-sam', 'result-radar', 'result-accuracy', 'result-note',
-      'btn-combat', 'btn-free', 'btn-aim', 'btn-god', 'btn-mouse', 'btn-resume', 'btn-restart',
-      'btn-quit', 'btn-again', 'btn-result-menu', 'cockpit-layer', 'btn-axes',
+      'btn-combat', 'btn-free', 'btn-aim', 'btn-god', 'btn-resume', 'btn-restart',
+      'btn-quit', 'btn-again', 'btn-result-menu', 'cockpit-layer',
+      'btn-settings', 'btn-settings-close', 'btn-settings-done', 'btn-settings-reset',
+      'btn-pause-settings', 'screen-settings', 'settings-tabs', 'settings-content', 'settings-summary',
       'special-status', 'special-title', 'special-sub',
-      'aircraft-control', 'aircraft-hint', 'spec-aircraft', 'spec-weapon', 'spec-enemy',
+      'spec-aircraft', 'spec-weapon', 'spec-enemy',
       'god-panel', 'god-friend-speed', 'god-friend-heading', 'god-friend-lock', 'god-friend-missiles',
       'god-enemy-speed', 'god-enemy-heading', 'god-enemy-lock', 'god-enemy-missiles',
       'god-camera-state', 'god-weapon-state', 'god-ai-state', 'god-suggestion', 'hint-maneuver',
@@ -52,36 +60,228 @@ export class UI {
     this._bindButton('btn-quit', () => game.quitToMenu());
     this._bindButton('btn-again', () => game.restartMission());
     this._bindButton('btn-result-menu', () => game.quitToMenu());
-    this._bindButton('btn-mouse', () => game.setMouseFlight(!game.settings.mouseFlight));
-    this._bindButton('btn-axes', () => game.toggleAxes());
+    this._bindButton('btn-settings', () => this.openSettings());
+    this._bindButton('btn-pause-settings', () => this.openSettings());
+    this._bindButton('btn-settings-close', () => this.closeSettings());
+    this._bindButton('btn-settings-done', () => this.closeSettings());
+    this._bindButton('btn-settings-reset', () => this.game.resetSettings());
 
-    document.querySelectorAll('#quality-control button').forEach((button) => {
-      button.addEventListener('click', () => {
-        button.blur();
-        game.setQuality(button.dataset.quality);
-      });
-    });
-
-    this._buildAircraftControl();
+    this._buildSettings();
     this._buildTutorial();
     this._updateSettingsUI();
+
+    const settingsScreen = this.dom['screen-settings'];
+    settingsScreen?.addEventListener('click', (event) => {
+      if (event.target === settingsScreen) this.closeSettings();
+    });
+    window.addEventListener('keydown', (event) => {
+      if (event.code !== 'Escape' || !this.settingsOpen) return;
+      event.preventDefault();
+      event.stopPropagation();
+      this.closeSettings();
+    }, true);
   }
 
-  _buildAircraftControl() {
-    const control = this.dom['aircraft-control'];
-    if (!control) return;
-    control.innerHTML = '';
-    for (const loadout of Object.values(PLAYER_LOADOUTS)) {
+  _buildSettings() {
+    const tabs = this.dom['settings-tabs'];
+    const content = this.dom['settings-content'];
+    if (!tabs || !content) return;
+    tabs.innerHTML = '';
+    content.innerHTML = '';
+    for (const tab of SETTINGS_TABS) {
       const button = document.createElement('button');
       button.type = 'button';
-      button.dataset.aircraft = loadout.id;
-      button.textContent = loadout.label;
+      button.className = 'settings-tab';
+      button.dataset.tab = tab.id;
+      const kicker = document.createElement('span');
+      kicker.className = 'settings-tab-kicker';
+      kicker.textContent = tab.kicker;
+      const label = document.createElement('span');
+      label.className = 'settings-tab-label';
+      label.textContent = tab.label;
+      button.append(kicker, label);
       button.addEventListener('click', () => {
         button.blur();
-        this.game.setPlayerLoadout(loadout.id);
+        this._showSettingsTab(tab.id);
       });
-      control.appendChild(button);
+      tabs.appendChild(button);
+      this.settingsTabButtons.set(tab.id, button);
+      const panel = document.createElement('section');
+      panel.className = 'settings-panel';
+      panel.dataset.tab = tab.id;
+      content.appendChild(panel);
+      this.settingsPanels.set(tab.id, panel);
     }
+
+    const groups = new Map();
+    for (const def of SETTING_DEFS) {
+      const panel = this.settingsPanels.get(def.tab);
+      if (!panel) continue;
+      const groupKey = `${def.tab}:${def.group || ''}`;
+      let grid = groups.get(groupKey);
+      if (!grid) {
+        const group = document.createElement('div');
+        group.className = 'settings-group';
+        const title = document.createElement('h3');
+        title.className = 'settings-group-title';
+        title.textContent = def.group || '';
+        grid = document.createElement('div');
+        grid.className = 'settings-grid';
+        group.append(title, grid);
+        panel.appendChild(group);
+        groups.set(groupKey, grid);
+      }
+      grid.appendChild(this._buildSettingField(def));
+    }
+    this._showSettingsTab(this.settingsTab);
+  }
+
+  _buildSettingField(def) {
+    const field = document.createElement('div');
+    field.className = `setting-field setting-field-${def.type}`;
+    field.dataset.setting = def.key;
+    const head = document.createElement('div');
+    head.className = 'setting-field-head';
+    const name = document.createElement('div');
+    name.className = 'setting-field-name';
+    const label = document.createElement('span');
+    label.className = 'setting-label';
+    label.textContent = def.label;
+    const hint = document.createElement('span');
+    hint.className = 'setting-hint';
+    hint.textContent = def.hint || '';
+    name.append(label, hint);
+    head.appendChild(name);
+    const value = document.createElement('span');
+    value.className = 'setting-value';
+    head.appendChild(value);
+    field.appendChild(head);
+
+    if (def.type === 'range') {
+      const input = document.createElement('input');
+      input.type = 'range';
+      input.className = 'settings-range';
+      input.min = String(def.min);
+      input.max = String(def.max);
+      input.step = String(def.step);
+      input.value = String(this.game.settings[def.key]);
+      input.setAttribute('aria-label', def.label);
+      input.addEventListener('input', () => {
+        this.game.setSetting(def.key, Number(input.value));
+        value.textContent = this._formatSettingValue(def, Number(input.value));
+      });
+      field.appendChild(input);
+      this.settingsControls.set(def.key, { def, input, value });
+    } else if (def.type === 'toggle') {
+      const input = document.createElement('button');
+      input.type = 'button';
+      input.className = 'toggle settings-toggle';
+      input.setAttribute('aria-label', def.label);
+      const knob = document.createElement('span');
+      knob.className = 'toggle-knob';
+      const hidden = document.createElement('span');
+      hidden.className = 'toggle-text';
+      input.append(knob, hidden);
+      input.addEventListener('click', () => {
+        input.blur();
+        this.game.setSetting(def.key, !this.game.settings[def.key]);
+      });
+      field.appendChild(input);
+      this.settingsControls.set(def.key, { def, input, value });
+    } else if (def.type === 'quality') {
+      const input = document.createElement('div');
+      input.className = 'segmented';
+      for (const option of def.options || []) {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.dataset.value = option.value;
+        button.textContent = option.label;
+        button.addEventListener('click', () => {
+          button.blur();
+          this.game.setSetting(def.key, option.value);
+        });
+        input.appendChild(button);
+      }
+      field.appendChild(input);
+      this.settingsControls.set(def.key, { def, input, value });
+    } else if (def.type === 'aircraft') {
+      const input = document.createElement('select');
+      input.className = 'settings-select';
+      input.setAttribute('aria-label', def.label);
+      for (const option of Object.values(PLAYER_LOADOUTS)) {
+        const item = document.createElement('option');
+        item.value = option.id;
+        item.textContent = option.label;
+        input.appendChild(item);
+      }
+      input.addEventListener('change', () => this.game.setPlayerLoadout(input.value));
+      field.appendChild(input);
+      this.settingsControls.set(def.key, { def, input, value });
+    }
+    return field;
+  }
+
+  _formatSettingValue(def, value) {
+    if (def.type === 'toggle') return value ? '开启' : '关闭';
+    if (def.type === 'range') {
+      const step = def.step ?? 1;
+      const decimals = step < 0.1 ? 2 : step < 1 ? 1 : 0;
+      const fixed = Number(value).toFixed(decimals);
+      const trimmed = decimals > 0 ? fixed.replace(/\.?0+$/, '') : fixed;
+      return `${trimmed}${def.unit || ''}`;
+    }
+    return '';
+  }
+
+  _showSettingsTab(tabId) {
+    if (!this.settingsPanels.has(tabId)) return;
+    this.settingsTab = tabId;
+    for (const [id, button] of this.settingsTabButtons) {
+      button.classList.toggle('active', id === tabId);
+      button.setAttribute('aria-selected', String(id === tabId));
+    }
+    for (const [id, panel] of this.settingsPanels) {
+      panel.classList.toggle('active', id === tabId);
+    }
+  }
+
+  _refreshSettingsUI() {
+    const settings = this.game.settings;
+    for (const [key, control] of this.settingsControls) {
+      const { def, input, value } = control;
+      const current = settings[key];
+      if (def.type === 'range') {
+        input.value = String(current);
+        value.textContent = this._formatSettingValue(def, current);
+      } else if (def.type === 'toggle') {
+        input.setAttribute('aria-pressed', String(Boolean(current)));
+        input.setAttribute('aria-label', `${def.label}：${current ? '开启' : '关闭'}`);
+        value.textContent = this._formatSettingValue(def, current);
+      } else if (def.type === 'quality') {
+        input.querySelectorAll('button').forEach((button) => {
+          button.classList.toggle('active', button.dataset.value === current);
+        });
+      } else if (def.type === 'aircraft') {
+        input.value = current;
+        const locked = this.game.state !== 'menu';
+        input.disabled = locked;
+        input.title = locked ? '机型只能在主菜单更改' : '';
+      }
+    }
+  }
+
+  openSettings() {
+    if (this.settingsOpen) return;
+    this.settingsOpen = true;
+    this._refreshSettingsUI();
+    this._showSettingsTab(this.settingsTab);
+    this.dom['screen-settings']?.classList.remove('hidden');
+  }
+
+  closeSettings() {
+    if (!this.settingsOpen) return;
+    this.settingsOpen = false;
+    this.dom['screen-settings']?.classList.add('hidden');
   }
 
   _buildTutorial() {
@@ -113,33 +313,21 @@ export class UI {
   }
 
   _updateSettingsUI() {
-    const mouseButton = this.dom['btn-mouse'];
-    if (mouseButton) {
-      mouseButton.setAttribute('aria-pressed', String(this.game.settings.mouseFlight));
-      mouseButton.setAttribute('aria-label', this.game.settings.mouseFlight ? '关闭鼠标驾驶' : '开启鼠标驾驶');
-    }
-    const axesButton = this.dom['btn-axes'];
-    if (axesButton) {
-      axesButton.setAttribute('aria-pressed', String(this.game.settings.axes));
-      axesButton.setAttribute('aria-label', this.game.settings.axes ? '隐藏世界坐标轴' : '显示世界坐标轴');
-    }
-    document.querySelectorAll('#quality-control button').forEach((button) => {
-      button.classList.toggle('active', button.dataset.quality === this.game.settings.quality);
-    });
-    document.querySelectorAll('#aircraft-control button').forEach((button) => {
-      button.classList.toggle('active', button.dataset.aircraft === this.game.settings.aircraft);
-    });
     const loadout = PLAYER_LOADOUTS[this.game.settings.aircraft];
     if (!loadout) return;
     if (this.dom['spec-aircraft']) this.dom['spec-aircraft'].textContent = loadout.name;
-    const shortWeapons = `30mm机炮 · ${loadout.ammo.rockets}发火箭弹`;
     const fullWeapons = [
       '30mm 机炮',
       `${loadout.ammo.rockets} 发火箭弹`,
       ...(loadout.ammo.missiles > 0 ? [`${loadout.ammo.missiles} 枚空空导弹`] : []),
     ].join(' · ');
-    if (this.dom['aircraft-hint']) this.dom['aircraft-hint'].textContent = shortWeapons;
     if (this.dom['spec-weapon']) this.dom['spec-weapon'].textContent = fullWeapons;
+    if (this.dom['settings-summary']) {
+      const quality = { high: '高画质', medium: '中画质', low: '低画质' }[this.game.settings.quality] || '高画质';
+      this.dom['settings-summary'].textContent =
+        `${loadout.label} · ${this.game.settings.mouseFlight ? '鼠标驾驶' : '键盘驾驶'} · ${quality}`;
+    }
+    this._refreshSettingsUI();
   }
 
   hideLoading() {
@@ -147,6 +335,7 @@ export class UI {
   }
 
   showMenu() {
+    this.closeSettings();
     this.hideLoading();
     this.hidePause();
     this.dom['special-status']?.classList.add('hidden');
@@ -164,6 +353,7 @@ export class UI {
   }
 
   enterFlight(mode, objectives) {
+    this.closeSettings();
     this.hideLoading();
     this.dom['cockpit-layer']?.classList.add('hidden');
     this.dom['screen-menu']?.classList.add('hidden');
@@ -249,6 +439,7 @@ export class UI {
   }
 
   showResult(result) {
+    this.closeSettings();
     this.hidePause();
     this.hideRespawn();
     this.dom['cockpit-layer']?.classList.add('hidden');

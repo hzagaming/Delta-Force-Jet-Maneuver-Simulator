@@ -269,7 +269,7 @@ export class Mission {
       forward: new THREE.Vector3(0, 0, -1),
       right: new THREE.Vector3(1, 0, 0),
       up: new THREE.Vector3(0, 1, 0),
-      speed: ENEMY.speed,
+      speed: ENEMY.speed * (this.game.settings?.enemySpeedScale ?? 1),
       alive: true,
       radius: ENEMY.radius,
       health: ENEMY.health,
@@ -475,7 +475,9 @@ export class Mission {
     const playerAlive = player.alive;
     const distToPlayer = enemy.position.distanceTo(player.position);
     const hasIncoming = this.weapons.hasMissileTargeting(enemy);
-    const targetSpeed = hasIncoming ? 300 : (playerAlive ? 236 : 205);
+    const tuning = this.game.settings;
+    const speedScale = tuning?.enemySpeedScale ?? 1;
+    const targetSpeed = (hasIncoming ? 300 : (playerAlive ? 236 : 205)) * speedScale;
 
     if (playerAlive && distToPlayer < 16000) {
       if (hasIncoming) {
@@ -524,7 +526,7 @@ export class Mission {
     _dummy.up.copy(_up);
     _dummy.lookAt(_targetPos.copy(enemy.position).add(_desired));
     _qTarget.copy(_dummy.quaternion);
-    const maxTurn = clamp((9.6 * 9.81) / Math.max(enemy.speed, 100), 0.28, 0.95);
+    const maxTurn = clamp((9.6 * 9.81) / Math.max(enemy.speed, 100), 0.28, 0.95) * (tuning?.enemyTurnScale ?? 1);
     enemy.quaternion.rotateTowards(_qTarget, maxTurn * dt);
 
     enemy.speed = damp(enemy.speed, targetSpeed, 0.65, dt);
@@ -570,7 +572,9 @@ export class Mission {
         this.weapons.launchEnemyMissile(enemy, 'jet');
         this.game.sound.missile();
         if (this.mode === 'god') enemy.missilesLeft -= 1;
-        enemy.missileTimer = (this.mode === 'god' ? DUEL.missileInterval : ENEMY.missileInterval) + randRange(-3, 3);
+        const interval = this.mode === 'god' ? DUEL.missileInterval : ENEMY.missileInterval;
+        const missileScale = (tuning?.enemyMissileInterval ?? ENEMY.missileInterval) / ENEMY.missileInterval;
+        enemy.missileTimer = Math.max(2, interval * missileScale + randRange(-3, 3));
       }
     }
   }

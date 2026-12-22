@@ -3,7 +3,7 @@ import { Line2 } from 'three/addons/lines/Line2.js';
 import { LineGeometry } from 'three/addons/lines/LineGeometry.js';
 import { LineMaterial } from 'three/addons/lines/LineMaterial.js';
 
-const MAX_POINTS = 220;
+const DEFAULT_MAX_POINTS = 220;
 const SAMPLE_DELAY = 0.045;
 const MIN_DISTANCE = 2.5;
 const HEADING_LENGTH = 58;
@@ -11,6 +11,7 @@ const HEADING_LENGTH = 58;
 class FlightTrail {
   constructor(scene, color, width) {
     this.points = [];
+    this.maxPoints = DEFAULT_MAX_POINTS;
     this.timer = 0;
     this.visible = false;
 
@@ -40,6 +41,22 @@ class FlightTrail {
     this.headingMaterial.resolution.set(width, height);
   }
 
+  setStyle({ width, maxPoints } = {}) {
+    if (width !== undefined) {
+      this.material.linewidth = width;
+      this.headingMaterial.linewidth = Math.max(1, width * 0.55);
+      this.material.needsUpdate = true;
+      this.headingMaterial.needsUpdate = true;
+    }
+    if (maxPoints !== undefined) {
+      this.maxPoints = Math.max(2, Math.round(maxPoints));
+      if (this.points.length > this.maxPoints) {
+        this.points.splice(0, this.points.length - this.maxPoints);
+        if (this.points.length > 1) this.geometry.setPositions(this.points.flatMap((p) => [p.x, p.y, p.z]));
+      }
+    }
+  }
+
   setVisible(visible) {
     this.visible = visible;
     this.line.visible = visible && this.points.length > 1;
@@ -64,7 +81,7 @@ class FlightTrail {
       const last = this.points[this.points.length - 1];
       if (last.distanceToSquared(position) > MIN_DISTANCE * MIN_DISTANCE) {
         this.points.push(position.clone());
-        if (this.points.length > MAX_POINTS) this.points.shift();
+        if (this.points.length > this.maxPoints) this.points.shift();
         this.geometry.setPositions(this.points.flatMap((p) => [p.x, p.y, p.z]));
         this.line.visible = this.points.length > 1;
       }
@@ -92,6 +109,27 @@ export class GodTrails {
   setResolution(width, height) {
     this.player.setResolution(width, height);
     this.enemy.setResolution(width, height);
+  }
+
+  setStyle({ width, maxPoints } = {}) {
+    if (width !== undefined) {
+      this.material.linewidth = width;
+      this.headingMaterial.linewidth = Math.max(1, width * 0.55);
+      this.material.needsUpdate = true;
+      this.headingMaterial.needsUpdate = true;
+    }
+    if (maxPoints !== undefined) {
+      this.maxPoints = Math.max(2, Math.round(maxPoints));
+      if (this.points.length > this.maxPoints) {
+        this.points.splice(0, this.points.length - this.maxPoints);
+        if (this.points.length > 1) this.geometry.setPositions(this.points.flatMap((p) => [p.x, p.y, p.z]));
+      }
+    }
+  }
+
+  setStyle(style) {
+    this.player.setStyle(style);
+    this.enemy.setStyle(style);
   }
 
   setVisible(visible) {

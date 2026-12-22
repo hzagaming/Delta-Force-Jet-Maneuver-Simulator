@@ -144,6 +144,12 @@ export class SoundSystem {
     this.master.gain.setTargetAtTime(muted ? 0 : this.volume, this.ctx.currentTime, 0.03);
   }
 
+  setMasterVolume(volume) {
+    this.volume = clamp(volume, 0, 1);
+    if (!this.ready || this.muted) return;
+    this.master.gain.setTargetAtTime(this.volume, this.ctx.currentTime, 0.03);
+  }
+
   _envelope(node, t, attack, peak, duration, tail = 0.02) {
     node.gain.cancelScheduledValues(t);
     node.gain.setValueAtTime(0.0001, t);

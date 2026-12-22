@@ -14,7 +14,8 @@ import { DogfightAssistant } from './dogfight.js';
 import { HUD } from '../ui/hud.js';
 import { UI } from '../ui/ui.js';
 import { MANEUVERS, PLAYER, PRACTICE, ENEMY } from './constants.js';
-import { PLAYER_LOADOUTS, DEFAULT_PLAYER_LOADOUT, getPlayerLoadout } from './fleet.js';
+import { PLAYER_LOADOUTS, getPlayerLoadout } from './fleet.js';
+import { DEFAULT_SETTINGS, SETTINGS_BY_KEY, normalizeSettingValue, sanitizeSettings } from './settings.js';
 
 const SETTINGS_KEY = 'df-jet-maneuver-settings-v2';
 const SHOWCASE_CENTER = new THREE.Vector3(1500, 0, 2100);
@@ -96,7 +97,7 @@ export class Game {
 
     this.hud = new HUD(this.hudCanvas);
     this.ui = new UI(this);
-    this._applyAxesVisibility();
+    this._applySettings();
 
     window.addEventListener('resize', () => this._onResize());
     document.addEventListener('pointerlockchange', () => this._onPointerLockChange());
@@ -121,6 +122,7 @@ export class Game {
     grid.material.transparent = true;
     grid.material.opacity = 0.78;
     grid.material.depthWrite = false;
+    this.godGrid = grid;
     this.godBackdrop.add(grid);
     const axes = new THREE.AxesHelper(1800);
     this.godBackdrop.add(axes);
@@ -172,23 +174,106 @@ export class Game {
   }
 
   _loadSettings() {
-    const defaults = {
-      mouseFlight: true, quality: 'high', muted: false, axes: false,
-      aircraft: DEFAULT_PLAYER_LOADOUT,
-    };
     try {
-      const parsed = JSON.parse(localStorage.getItem(SETTINGS_KEY) || '{}');
-      const quality = ['high', 'medium', 'low'].includes(parsed.quality) ? parsed.quality : defaults.quality;
-      return {
-        mouseFlight: typeof parsed.mouseFlight === 'boolean' ? parsed.mouseFlight : defaults.mouseFlight,
-        quality,
-        aircraft: PLAYER_LOADOUTS[parsed.aircraft] ? parsed.aircraft : defaults.aircraft,
-        muted: typeof parsed.muted === 'boolean' ? parsed.muted : defaults.muted,
-        axes: typeof parsed.axes === 'boolean' ? parsed.axes : defaults.axes,
-      };
+      return sanitizeSettings(JSON.parse(localStorage.getItem(SETTINGS_KEY) || '{}'));
     } catch {
-      return defaults;
+      return { ...DEFAULT_SETTINGS };
     }
+  }
+
+  _flightTuning() {
+    const s = this.settings;
+    return {
+      thrustScale: s.thrustScale,
+      afterburnerScale: s.afterburnerScale,
+      dragScale: s.dragScale,
+      energyBleed: s.energyBleed,
+      pitchScale: s.pitchScale,
+      rollScale: s.rollScale,
+      yawScale: s.yawScale,
+      maxG: s.maxG,
+      stallSpeed: s.stallSpeed,
+      throttleResponse: s.throttleResponse,
+      gravityScale: s.gravityScale,
+      engineSpool: s.engineSpool,
+      controlResponse: s.controlResponse,
+      afterburnerSeconds: s.afterburnerSeconds,
+      afterburnerRecharge: s.afterburnerRecharge,
+    };
+  }
+
+  _cameraTuning() {
+    const s = this.settings;
+    return {
+      chaseFov: s.chaseFov,
+      cockpitFov: s.cockpitFov,
+      godFov: s.godFov,
+      chaseDistance: s.chaseDistance,
+      cameraShake: s.cameraShake,
+      godSway: s.godSway,
+      godLookSensitivity: s.godLookSensitivity,
+    };
+  }
+
+  _applySettings() {
+    const s = this.settings;
+    this.input.mouseFlight = s.mouseFlight;
+    this.input.mouseSensitivity = s.mouseSensitivity;
+    this.input.invertY = s.invertMouseY;
+    this.player?.setTuning?.(this._flightTuning());
+    this.cameras?.setTuning?.(this._cameraTuning());
+    this.godTrails?.setStyle?.({ width: s.trailWidth, maxPoints: s.trailLength });
+    if (this.hudCanvas) this.hudCanvas.style.opacity = String(s.hudOpacity);
+    if (this.renderer) {
+      const ratio = this._pixelRatio();
+      if (this._lastPixelRatio !== ratio) {
+        this.renderer.setPixelRatio(ratio);
+        this.renderer.setSize(window.innerWidth, window.innerHeight, false);
+        this._lastPixelRatio = ratio;
+      }
+      this.renderer.shadowMap.enabled = s.shadows;
+      if (this.world?.sun) this.world.sun.castShadow = s.shadows;
+      if (s.shadows) this.renderer.shadowMap.needsUpdate = true;
+    }
+    if (this.sound) {
+      this.sound.setMuted(s.muted);
+      this.sound.setMasterVolume(s.masterVolume / 100);
+    }
+    if (this.godGrid) this.godGrid.material.opacity = s.gridOpacity;
+    this._applyAxesVisibility?.();
+  }
+
+  setSetting(key, value) {
+    const def = SETTINGS_BY_KEY[key];
+    if (!def) return;
+    if (key === 'aircraft') {
+      this.setPlayerLoadout(value);
+      return;
+    }
+    const next = normalizeSettingValue(def, value);
+    if (next === undefined || this.settings[key] === next) return;
+    this.settings[key] = next;
+    if (key === 'mouseFlight' && !next) this.input.exitPointerLock();
+    if (key === 'godAutoDogfight' && this.mode === 'god') this.dogfight.enabled = next;
+    this._saveSettings();
+    this._applySettings();
+    this.ui?._updateSettingsUI();
+  }
+
+  resetSettings() {
+    const aircraft = DEFAULT_SETTINGS.aircraft;
+    this.settings = { ...DEFAULT_SETTINGS };
+    this._saveSettings();
+    if (this.state === 'menu' && this.player.loadout.id !== aircraft) {
+      this.player.setLoadout(aircraft);
+      this._mountShowcase();
+      this._applyAxesVisibility();
+      this.showcaseTime = 0;
+      this._updateShowcase(0);
+      this.cameras.updateMenu(0, this.showcase);
+    }
+    this._applySettings();
+    this.ui?._updateSettingsUI();
   }
 
   setPlayerLoadout(loadoutId) {
@@ -214,33 +299,20 @@ export class Game {
 
   _pixelRatio() {
     const dpr = window.devicePixelRatio || 1;
-    if (this.settings.quality === 'medium') return Math.min(dpr, 1.2);
-    if (this.settings.quality === 'low') return Math.min(dpr, 0.85);
-    return Math.min(dpr, 1.6);
+    const quality = this.settings.quality === 'medium' ? 1.2 : this.settings.quality === 'low' ? 0.85 : 1.6;
+    return Math.max(0.4, Math.min(2.2, Math.min(dpr, quality) * this.settings.resolutionScale));
   }
 
   setQuality(quality) {
-    if (!['high', 'medium', 'low'].includes(quality)) return;
-    this.settings.quality = quality;
-    this.renderer.setPixelRatio(this._pixelRatio());
-    this.renderer.setSize(window.innerWidth, window.innerHeight, false);
-    this._saveSettings();
-    this.ui._updateSettingsUI();
+    this.setSetting('quality', quality);
   }
 
   setMouseFlight(enabled) {
-    this.settings.mouseFlight = Boolean(enabled);
-    this.input.mouseFlight = this.settings.mouseFlight;
-    if (!this.settings.mouseFlight) this.input.exitPointerLock();
-    this._saveSettings();
-    this.ui._updateSettingsUI();
+    this.setSetting('mouseFlight', Boolean(enabled));
   }
 
   setAxesVisible(value) {
-    this.settings.axes = Boolean(value);
-    this._applyAxesVisibility();
-    this._saveSettings();
-    this.ui?._updateSettingsUI();
+    this.setSetting('axes', Boolean(value));
   }
 
   toggleAxes() {
@@ -256,9 +328,7 @@ export class Game {
   }
 
   toggleMute() {
-    this.settings.muted = !this.settings.muted;
-    if (this.sound.ready) this.sound.setMuted(this.settings.muted);
-    this._saveSettings();
+    this.setSetting('muted', !this.settings.muted);
     if (this.state === 'playing' || this.state === 'dead') {
       this.ui.radio(this.settings.muted ? '音效已关闭' : '音效已开启');
     }
@@ -284,7 +354,7 @@ export class Game {
   }
 
   _onGlobalKeyDown(event) {
-    if (event.repeat) return;
+    if (event.repeat || this.ui?.settingsOpen) return;
     if (event.code === 'Escape') {
       if (performance.now() - this._lastPointerUnlock < 300) return;
       if (this.state === 'playing' || this.state === 'dead' || this.state === 'paused') {
@@ -508,6 +578,7 @@ export class Game {
     this.effects.clear();
     this.weapons.reset();
     this.dogfight.reset();
+    if (this.mode === 'god') this.dogfight.enabled = this.settings.godAutoDogfight;
     const desiredLoadout = this.mode === 'god' ? 'f45a_air' : this.settings.aircraft;
     if (this.player.loadout.id !== desiredLoadout) {
       this.player.setLoadout(desiredLoadout);
@@ -672,8 +743,9 @@ export class Game {
   }
 
   damagePlayer(amount, source) {
-    if (this.state !== 'playing' || !this.player.alive || this.mode === 'god') return;
-    const took = this.player.takeDamage(amount);
+    if (this.state !== 'playing' || !this.player.alive) return;
+    if (this.mode === 'god' && this.settings.godInvincible) return;
+    const took = this.player.takeDamage(amount * this.settings.playerDamageScale);
     if (took && this.player.health <= 0) this._playerLost('damage');
   }
 

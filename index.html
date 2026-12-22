@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#050505" />
-    <meta name="description" content="三角洲行动全面战场 · 3D 战斗机机动模拟器：F-45A / DF-07、30mm 机炮与 16 发火箭弹、瞄准练习靶场、F-45A 僚机与 8 架敌机、5 秒加力、悬停与机动教学（非官方粉丝项目）" />
+    <meta name="description" content="三角洲行动全面战场 · 3D 战斗机机动模拟器：F-45A / DF-07、30mm 机炮与 16 发火箭弹、可调飞行物理与 42 项设置、上帝模式、瞄准练习靶场（非官方粉丝项目）" />
     <title>三角洲行动 · 全面战场 | 制空作战</title>
     <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
   </head>
@@ -51,7 +51,7 @@
                 <small>AIR MANEUVER LAB</small>
               </div>
             </div>
-            <div class="tag">UNOFFICIAL SIM <i></i> V1.2.1 <a class="tag-link" href="./announcement/index.html">公告</a><span class="tag-sep">·</span><a class="tag-link" href="./lab.html">模型测试</a></div>
+            <div class="tag">UNOFFICIAL SIM <i></i> V1.3.0 <a class="tag-link" href="./announcement/index.html">公告</a><span class="tag-sep">·</span><a class="tag-link" href="./lab.html">模型测试</a></div>
           </header>
 
           <div class="menu-main">
@@ -60,7 +60,7 @@
               <h1>制空<br /><em>作战</em></h1>
               <p class="lead">
                 驾驶 F-45A / DF-07 在沙洲山谷完成制空、对地压制与瞄准训练。
-                <br />30mm 机炮 · 16 发火箭弹 · 5 秒加力 · 悬停与机动教学。
+                <br />30mm 机炮 · 16 发火箭弹 · 可调飞行物理 · 悬停与机动教学。
               </p>
 
               <div class="mode-actions">
@@ -86,37 +86,13 @@
                 </button>
               </div>
 
-              <div class="settings">
-                <div class="setting-row">
-                  <span class="setting-label">机型·武器</span>
-                  <div class="segmented aircraft-control" id="aircraft-control"></div>
-                  <span class="setting-hint" id="aircraft-hint">30mm机炮 · 16发火箭弹</span>
-                </div>
-                <div class="setting-row">
-                  <span class="setting-label">鼠标驾驶</span>
-                  <button id="btn-mouse" class="toggle" type="button" aria-pressed="true">
-                    <span class="toggle-knob"></span>
-                    <span class="toggle-text">开启</span>
-                  </button>
-                  <span class="setting-hint">点击画面锁定鼠标，移动鼠标控制俯仰与滚转</span>
-                </div>
-                <div class="setting-row">
-                  <span class="setting-label">3D 坐标轴</span>
-                  <button id="btn-axes" class="toggle" type="button" aria-pressed="false" aria-label="显示世界坐标轴">
-                    <span class="toggle-knob"></span>
-                    <span class="toggle-text">开启</span>
-                  </button>
-                  <span class="setting-hint">世界坐标 · X 红 · Y 绿 · Z 蓝（V）</span>
-                </div>
-                <div class="setting-row">
-                  <span class="setting-label">渲染画质</span>
-                  <div class="segmented" id="quality-control">
-                    <button type="button" data-quality="high" class="active">高</button>
-                    <button type="button" data-quality="medium">中</button>
-                    <button type="button" data-quality="low">低</button>
-                  </div>
-                  <span class="setting-hint">帧率不足时降低画质</span>
-                </div>
+              <div class="settings-entry">
+                <button id="btn-settings" class="btn ghost compact settings-open" type="button">
+                  <span class="btn-kicker">SYSTEM CONFIG</span>
+                  <span class="btn-title">设置</span>
+                  <span class="btn-arrow">→</span>
+                </button>
+                <span class="settings-summary" id="settings-summary">F-45A 火箭弹 · 鼠标驾驶 · 高画质</span>
               </div>
             </div>
 
@@ -236,6 +212,30 @@
           </div>
         </div>
 
+        <section id="screen-settings" class="screen overlay hidden" aria-labelledby="settings-title">
+          <div class="dialog settings-dialog" role="dialog" aria-modal="true">
+            <header class="settings-head">
+              <div>
+                <div class="dialog-kick">SYSTEM CONFIG</div>
+                <h2 id="settings-title">设置</h2>
+                <p class="settings-sub">6 类 · 42 项参数 · 即时生效并自动保存</p>
+              </div>
+              <button id="btn-settings-close" class="settings-close" type="button" aria-label="关闭设置">×</button>
+            </header>
+            <div class="settings-body">
+              <nav class="settings-tabs" id="settings-tabs" aria-label="设置分类"></nav>
+              <div class="settings-content" id="settings-content"></div>
+            </div>
+            <footer class="settings-foot">
+              <span id="settings-note">飞行物理、镜头、画面与音效均可调；按“恢复默认”回到出厂参数。</span>
+              <div class="settings-actions">
+                <button id="btn-settings-reset" class="settings-action" type="button">恢复默认</button>
+                <button id="btn-settings-done" class="btn primary compact" type="button"><span class="btn-title">完成</span></button>
+              </div>
+            </footer>
+          </div>
+        </section>
+
         <section id="screen-pause" class="screen overlay hidden">
           <div class="dialog pause-card">
             <div class="dialog-kick">FLIGHT DEBRIEF</div>
@@ -248,7 +248,7 @@
                 <p><kbd>←</kbd><kbd>→</kbd><kbd>A</kbd><kbd>D</kbd><span>左右滚转</span></p>
                 <p><kbd>Q</kbd><kbd>E</kbd><span>左右偏航</span></p>
                 <p><kbd>W</kbd><kbd>S</kbd><span>加 / 减油门</span></p>
-                <p><kbd>Space</kbd><kbd>Shift</kbd><span>加力 / 最大加力（5 秒燃料）</span></p>
+                <p><kbd>Space</kbd><kbd>Shift</kbd><span>加力 / 最大加力（燃料可在设置中调整）</span></p>
                 <p><kbd>鼠标</kbd><span>俯仰 / 滚转（需锁定）</span></p>
               </div>
               <div class="control-group">
@@ -271,10 +271,11 @@
             </div>
             <div class="dialog-actions">
               <button id="btn-resume" class="btn primary compact" type="button"><span class="btn-title">继续行动</span><span class="btn-arrow">→</span></button>
+              <button id="btn-pause-settings" class="btn ghost compact" type="button"><span class="btn-title">设置</span></button>
               <button id="btn-restart" class="btn ghost compact" type="button"><span class="btn-title">重新出击</span></button>
               <button id="btn-quit" class="btn ghost compact" type="button"><span class="btn-title">返回主菜单</span></button>
             </div>
-            <div class="dialog-note">训练提示：Space 为加力、Shift 为最大加力，共享 5 秒燃料，耗尽后需先松开再等待回充；自动特技机动需要足够的离地高度（破S 至少 1000 米），低空请谨慎使用。上帝模式：右键拖动自由视角，滚轮缩放，1/2 切换机炮/火箭弹，F 切换 AI 自动狗斗。</div>
+            <div class="dialog-note">训练提示：Space 为加力、Shift 为最大加力，共享加力燃料（可在设置中调整），耗尽后需先松开再等待回充；自动特技机动需要足够的离地高度（破S 至少 1000 米），低空请谨慎使用。上帝模式：右键拖动自由视角，滚轮缩放，1/2 切换机炮/火箭弹，F 切换 AI 自动狗斗。</div>
           </div>
         </section>
 

@@ -39,9 +39,28 @@ export class PlayerAircraft {
     this.throttle = PLAYER_SPAWN.throttle;
     this.afterburner = false;
     this.maxAfterburner = false;
-    this.abFuel = AFTERBURNER.seconds;
+    this.tuning = {
+      thrustScale: 1,
+      afterburnerScale: 1,
+      dragScale: 1,
+      energyBleed: 1,
+      pitchScale: 1,
+      rollScale: 1,
+      yawScale: 1,
+      maxG: FLIGHT.maxG,
+      stallSpeed: FLIGHT.stallSpeed,
+      throttleResponse: 1,
+      gravityScale: 1,
+      engineSpool: 1,
+      controlResponse: 1,
+      afterburnerSeconds: AFTERBURNER.seconds,
+      afterburnerRecharge: AFTERBURNER.rechargeRate,
+    };
+    this.abFuel = this.tuning.afterburnerSeconds;
     this.abRechargeDelay = 0;
     this.abDepleted = false;
+    this.enginePower = 0.08 + this.throttle * 0.92;
+    this.abPower = 0;
     this.hoverMode = false;
     this.hoverClimb = 0;
     this.maneuver = null;
@@ -59,6 +78,11 @@ export class PlayerAircraft {
     this.hitMarker = 0;
     this.killMarker = 0;
     this.reset();
+  }
+
+  setTuning(tuning = {}) {
+    this.tuning = { ...this.tuning, ...tuning };
+    this.abFuel = Math.min(this.abFuel, this.tuning.afterburnerSeconds);
   }
 
   _mountModel(axesVisible = false) {
@@ -94,9 +118,11 @@ export class PlayerAircraft {
     this.throttle = PLAYER_SPAWN.throttle;
     this.afterburner = false;
     this.maxAfterburner = false;
-    this.abFuel = AFTERBURNER.seconds;
+    this.abFuel = this.tuning.afterburnerSeconds;
     this.abRechargeDelay = 0;
     this.abDepleted = false;
+    this.enginePower = 0.08 + this.throttle * 0.92;
+    this.abPower = 0;
     this.hoverMode = false;
     this.hoverClimb = 0;
     this.maneuver = null;
@@ -138,13 +164,16 @@ export class PlayerAircraft {
     const controls = this.maneuver ? this._maneuverControls() : inputControls;
     const hover = this.hoverMode;
 
-    this.smoothed.pitch = damp(this.smoothed.pitch, hover ? 0 : controls.pitch, 8, dt);
-    this.smoothed.roll = damp(this.smoothed.roll, hover ? 0 : controls.roll, 9, dt);
-    this.smoothed.yaw = damp(this.smoothed.yaw, controls.yaw, 7, dt);
+    const responsive = this.tuning.controlResponse;
+    this.smoothed.pitch = damp(this.smoothed.pitch, hover ? 0 : controls.pitch, 8 * responsive, dt);
+    this.smoothed.roll = damp(this.smoothed.roll, hover ? 0 : controls.roll, 9 * responsive, dt);
+    this.smoothed.yaw = damp(this.smoothed.yaw, controls.yaw, 7 * responsive, dt);
 
     if (hover) {
       this.afterburner = false;
       this.maxAfterburner = false;
+      this.enginePower = damp(this.enginePower, 0.12, 5, dt);
+      this.abPower = damp(this.abPower, 0, 6, dt);
       this._rechargeAfterburner(dt);
       this._updateHover(dt, controls);
       this._tickTimers(dt);
@@ -153,7 +182,10 @@ export class PlayerAircraft {
     }
 
     if (controls.throttle !== 0) {
-      this.throttle = clamp(this.throttle + controls.throttle * FLIGHT.throttleRate * dt, 0, 1);
+      this.throttle = clamp(
+        this.throttle + controls.throttle * FLIGHT.throttleRate * this.tuning.throttleResponse * dt,
+        0, 1,
+      );
     }
     const wantsAB = Boolean(controls.afterburner || controls.maxAfterburner);
     if (!wantsAB) this.abDepleted = false;
@@ -171,35 +203,47 @@ export class PlayerAircraft {
       this._rechargeAfterburner(dt);
     }
 
+    const spool = this.tuning.engineSpool;
+    const targetPower = 0.08 + this.throttle * 0.92;
+    this.enginePower = damp(this.enginePower, targetPower, 8 * spool, dt);
+    const targetAb = this.afterburner ? 1 : 0;
+    this.abPower = damp(this.abPower, targetAb, 7 * spool, dt);
+
     this.syncVectors();
     const altitude = this.position.y;
     const density = lerp(1, 0.38, smoothstep(4200, 8200, altitude));
-    const abThrust = FLIGHT.abThrust * (this.maxAfterburner ? FLIGHT.maxAbMult : 1);
+    const abThrust = FLIGHT.abThrust * this.tuning.afterburnerScale *
+      (this.maxAfterburner ? FLIGHT.maxAbMult : 1) * this.abPower;
     const thrust =
-      (0.08 + this.throttle * 0.92) * FLIGHT.dryThrust * density +
+      this.enginePower * FLIGHT.dryThrust * this.tuning.thrustScale * density +
       (this.afterburner ? abThrust * density : 0);
-    const induced = (Math.abs(this.pitchRate) + Math.abs(this.yawRate) * 0.45 + Math.abs(this.rollRate) * 0.12) *
-      this.speed * 0.085;
-    const drag = FLIGHT.dragBase + FLIGHT.dragK * this.speed * this.speed + induced;
-    this.speed += (thrust - drag - 9.81 * this.forward.y) * dt;
+    const induced = (
+      Math.abs(this.pitchRate) * 0.085 +
+      Math.abs(this.yawRate) * 0.03825 +
+      Math.abs(this.rollRate) * 0.0102
+    ) * this.speed * this.tuning.energyBleed;
+    const drag = (FLIGHT.dragBase + FLIGHT.dragK * this.speed * this.speed + induced) * this.tuning.dragScale;
+    this.speed += (thrust - drag - 9.81 * this.tuning.gravityScale * this.forward.y) * dt;
     this.speed = clamp(this.speed, 18, FLIGHT.maxSpeed);
 
-    const stallFrac = clamp(this.speed / FLIGHT.stallSpeed, 0, 1);
+    const stallSpeed = this.tuning.stallSpeed;
+    const stallFrac = clamp(this.speed / stallSpeed, 0, 1);
     const authority = clamp(stallFrac, 0.16, 1);
-    const gLimitedPitch = (FLIGHT.maxG * 9.81) / Math.max(this.speed, 28);
-    let pitchCmd = this.smoothed.pitch * Math.min(FLIGHT.pitchRate, gLimitedPitch) * authority;
-    const rollCmd = this.smoothed.roll * FLIGHT.rollRate * lerp(0.45, 1, stallFrac);
-    const yawCmd = this.smoothed.yaw * FLIGHT.yawRate * lerp(0.35, 1, stallFrac);
+    const gLimitedPitch = (this.tuning.maxG * 9.81) / Math.max(this.speed, 28);
+    let pitchCmd = this.smoothed.pitch *
+      Math.min(FLIGHT.pitchRate * this.tuning.pitchScale, gLimitedPitch) * authority;
+    const rollCmd = this.smoothed.roll * FLIGHT.rollRate * this.tuning.rollScale * lerp(0.45, 1, stallFrac);
+    const yawCmd = this.smoothed.yaw * FLIGHT.yawRate * this.tuning.yawScale * lerp(0.35, 1, stallFrac);
 
-    this.stalled = this.speed < FLIGHT.stallSpeed;
+    this.stalled = this.speed < stallSpeed;
     if (this.stalled) {
       const drop = (1 - stallFrac) * 0.5;
       pitchCmd -= drop * (0.55 + 0.45 * Math.max(0, this.smoothed.pitch));
     }
 
-    this.pitchRate = damp(this.pitchRate, pitchCmd, 10, dt);
-    this.rollRate = damp(this.rollRate, rollCmd, 12, dt);
-    this.yawRate = damp(this.yawRate, yawCmd, 9, dt);
+    this.pitchRate = damp(this.pitchRate, pitchCmd, 10 * responsive, dt);
+    this.rollRate = damp(this.rollRate, rollCmd, 12 * responsive, dt);
+    this.yawRate = damp(this.yawRate, yawCmd, 9 * responsive, dt);
 
     _euler.set(this.pitchRate * dt, -this.yawRate * dt, -this.rollRate * dt, 'XYZ');
     _dq.setFromEuler(_euler);
@@ -208,7 +252,7 @@ export class PlayerAircraft {
     this.syncVectors();
     this.position.addScaledVector(this.forward, this.speed * dt);
 
-    const load = clamp(1 + (this.pitchRate * this.speed) / 9.81, -3, 15.5);
+    const load = clamp(1 + (this.pitchRate * this.speed) / 9.81, -3, this.tuning.maxG + 1.5);
     this.gForce = damp(this.gForce, load, 5, dt);
     this.attitude.pitch = Math.asin(clamp(this.forward.y, -1, 1));
     this.attitude.bank = Math.atan2(-this.right.y, clamp(this.up.y, -1, 1));
@@ -460,7 +504,7 @@ export class PlayerAircraft {
   _rechargeAfterburner(dt) {
     this.abRechargeDelay = Math.max(0, this.abRechargeDelay - dt);
     if (this.abRechargeDelay <= 0) {
-      this.abFuel = Math.min(AFTERBURNER.seconds, this.abFuel + AFTERBURNER.rechargeRate * dt);
+      this.abFuel = Math.min(this.tuning.afterburnerSeconds, this.abFuel + this.tuning.afterburnerRecharge * dt);
     }
   }
 

@@ -14,6 +14,8 @@ export class Input {
     this.canvas = canvas;
     this.enabled = false;
     this.mouseFlight = true;
+    this.mouseSensitivity = 1;
+    this.invertY = false;
     this.keys = new Set();
     this.pressed = new Set();
     this.mouseButtons = new Set();
@@ -65,8 +67,9 @@ export class Input {
       }
       if (!this.mouseFlight || document.pointerLockElement !== this.canvas) return;
       if (rightDown) return;
-      this.mouseStickX = clamp(this.mouseStickX + e.movementX * 0.0028, -1, 1);
-      this.mouseStickY = clamp(this.mouseStickY - e.movementY * 0.0028, -1, 1);
+      const invert = this.invertY ? -1 : 1;
+      this.mouseStickX = clamp(this.mouseStickX + e.movementX * 0.0028 * this.mouseSensitivity, -1, 1);
+      this.mouseStickY = clamp(this.mouseStickY - e.movementY * 0.0028 * this.mouseSensitivity * invert, -1, 1);
     });
 
     document.addEventListener('pointerlockchange', () => {
