@@ -3,7 +3,7 @@ export const KEY_GUIDE = [
     label: '飞行',
     items: [
       { keys: ['W', 'S'], action: '油门 / 减速' },
-      { keys: ['↑', '↓'], action: '俯仰' },
+      { keys: ['↑', '↓'], action: '俯仰（默认翻转，I 切换）' },
       { keys: ['A', 'D', '←', '→'], action: '滚转' },
       { keys: ['Q', 'E'], action: '偏航' },
       { keys: ['Shift'], action: '拉升 / 悬停上升（最大向上）' },
@@ -12,6 +12,7 @@ export const KEY_GUIDE = [
       { keys: ['Space + Shift'], action: '最大加力' },
       { keys: ['Z'], action: '悬停 / 恢复飞行' },
       { keys: ['Alt'], action: '精瞄' },
+      { keys: ['I'], action: '切换俯仰按键翻转' },
     ],
   },
   {

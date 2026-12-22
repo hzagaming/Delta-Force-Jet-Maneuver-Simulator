@@ -3,7 +3,7 @@ import { clamp } from './math.js';
 const BLOCKED_KEYS = new Set([
   'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space',
   'KeyW', 'KeyA', 'KeyS', 'KeyD', 'KeyQ', 'KeyE', 'KeyV',
-  'KeyR', 'KeyG', 'KeyX', 'KeyT', 'KeyC', 'KeyH', 'KeyM', 'KeyZ', 'KeyB',
+  'KeyR', 'KeyG', 'KeyX', 'KeyT', 'KeyC', 'KeyH', 'KeyM', 'KeyZ', 'KeyB', 'KeyI',
   'ControlLeft', 'ControlRight', 'AltLeft', 'AltRight',
   'Digit0', 'Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5', 'Digit6', 'Digit7',
   'ShiftLeft', 'ShiftRight',
@@ -18,6 +18,7 @@ export class Input {
     this.aimSensitivity = 1;
     this.aiming = false;
     this.invertY = false;
+    this.invertPitchKeys = true;
     this.keys = new Set();
     this.pressed = new Set();
     this.mouseButtons = new Set();
@@ -161,7 +162,7 @@ export class Input {
   }
 
   getFlightInput(dt, allowMouse = true) {
-    const pitchKeys = (this.isDown('ArrowUp') ? 1 : 0) - (this.isDown('ArrowDown') ? 1 : 0);
+    const pitchKeys = ((this.isDown('ArrowUp') ? 1 : 0) - (this.isDown('ArrowDown') ? 1 : 0)) * (this.invertPitchKeys ? -1 : 1);
     const rollKeys = (this.isDown('ArrowRight') ? 1 : 0) - (this.isDown('ArrowLeft') ? 1 : 0)
       + (this.isDown('KeyD') ? 1 : 0) - (this.isDown('KeyA') ? 1 : 0);
     const yawKeys = (this.isDown('KeyE') ? 1 : 0) - (this.isDown('KeyQ') ? 1 : 0);

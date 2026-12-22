@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#050505" />
     <link rel="icon" type="image/svg+xml" href="../favicon.svg" />
-    <title>更新公告 · 三角洲行动 制空作战 | v1.6.0</title>
+    <title>更新公告 · 三角洲行动 制空作战 | v1.7.0</title>
     <style>
       :root {
         color-scheme: dark;
@@ -104,14 +104,15 @@
             <small>AIR MANEUVER LAB</small>
           </div>
         </div>
-        <div class="version">UNOFFICIAL FAN TRAINING SIM<br />v1.6.0</div>
+        <div class="version">UNOFFICIAL FAN TRAINING SIM<br />v1.7.0</div>
       </header>
 
       <div class="announcement-layout">
         <aside class="updates-rail" aria-label="更新栏">
           <div class="rail-cap">UPDATE LOG <span>更新栏</span></div>
           <nav class="updates-list">
-            <a class="update-link current active" href="#v1.6.0"><span class="update-version">v1.6.0 <i>NEW</i></span><span class="update-name">键位顺滑，跟随进阶</span></a>
+            <a class="update-link current active" href="#v1.7.0"><span class="update-version">v1.7.0 <i>NEW</i></span><span class="update-name">俯仰可翻，键位随心</span></a>
+            <a class="update-link" href="#v1.6.0"><span class="update-version">v1.6.0</span><span class="update-name">键位顺滑，跟随进阶</span></a>
             <a class="update-link" href="#v1.5.0"><span class="update-version">v1.5.0</span><span class="update-name">界面可塑，精瞄进阶</span></a>
             <a class="update-link" href="#v1.4.0"><span class="update-version">v1.4.0</span><span class="update-name">场景自由，操控进阶</span></a>
             <a class="update-link" href="#v1.3.0"><span class="update-version">v1.3.0</span><span class="update-name">物理调校，全参数设置</span></a>
@@ -124,20 +125,20 @@
         </aside>
 
         <div class="releases">
-          <article class="release" id="v1.6.0">
+          <article class="release" id="v1.7.0">
             <p class="eyebrow">RELEASE NOTICE · 更新公告</p>
-            <h1>v1.6.0<em>键位顺滑，跟随进阶</em></h1>
+            <h1>v1.7.0<em>俯仰可翻，键位随心</em></h1>
             <p class="lead">
-              Shift 改为拉升 / 悬停上升、Ctrl 下降，并加入平滑响应；第三人称跟随视角成为可选镜头（默认关闭）；设置新增完整快捷键表，共 8 个分类 71 项参数。
+              设置新增「俯仰按键翻转」，默认开启，仅反转方向键 ↑/↓；按 I 可在飞行中快速切换。Shift 拉升、Ctrl 下降与鼠标反转保持独立，设置扩展到 8 类 72 项。
             </p>
             <section class="panel">
               <h2>本次变更</h2>
               <ul>
-                <li><div><b>键位与手感</b><span>Shift 在正常飞行时为最大拉升、悬停时上升；Ctrl 为下降；不再使用 Shift 开火或作为最大加力。Space 仍为加力，Space+Shift 改为最大加力。升降与镜头使用平滑阻尼，避免生硬。</span></div></li>
-                <li><div><b>第三人称跟随</b><span>设置 → 镜头新增「第三人称跟随视角」，默认关闭。开启后用平滑跟随镜头替代刚性追尾，HUD 标签显示「跟随」；C 仍在第三人称与舱内之间切换。</span></div></li>
-                <li><div><b>快捷键表</b><span>设置新增「快捷键」标签，集中列出飞行、战斗、镜头与系统键位，支持搜索，并显示 Shift / Ctrl / Space+Shift 新键位。</span></div></li>
-                <li><div><b>设置扩展</b><span>共 8 个分类 71 项参数，新增第三人称跟随开关；界面缩放、HUD 布局编辑、Alt 精瞄与机炮辅助全部保留。</span></div></li>
-                <li><div><b>版本与公告</b><span>v1.5.0 及更早公告全部保留在更新栏；README、截图同步至 v1.6.0。</span></div></li>
+                <li><div><b>俯仰按键翻转</b><span>设置 → 操控新增开关，默认开启：↑ 低头、↓ 抬头；关闭后恢复 ↑ 抬头、↓ 低头。Shift 拉升、Ctrl 下降与鼠标反转各自独立。</span></div></li>
+                <li><div><b>快捷键 I</b><span>飞行中按 I 即时切换俯仰翻转并显示提示；快捷键表与暂停操作说明同步加入 I，仍可在设置中查看和搜索。</span></div></li>
+                <li><div><b>鼠标反转区分</b><span>原「反转俯仰」明确为「鼠标反转俯仰」，与新的键盘俯仰翻转分开，避免混淆。</span></div></li>
+                <li><div><b>设置扩展</b><span>共 8 个分类 72 项参数；第三人称跟随、界面缩放、HUD 布局编辑、Alt 精瞄与机炮辅助全部保留。</span></div></li>
+                <li><div><b>版本与公告</b><span>v1.6.0 及更早公告全部保留在更新栏；README、截图同步至 v1.7.0。</span></div></li>
               </ul>
             </section>
             <div class="actions">
@@ -154,6 +155,28 @@
                 <span>↗</span>
               </a>
             </div>
+            <p class="release-note">
+              ↑ / ↓ 默认翻转；I 切换；Shift 拉升、Ctrl 下降。<br />
+              鼠标反转仍在设置 → 操控中单独调节。
+            </p>
+          </article>
+
+          <article class="release" id="v1.6.0">
+            <p class="eyebrow">RELEASE ARCHIVE · v1.6.0</p>
+            <h2 class="release-title">v1.6.0<em>键位顺滑，跟随进阶</em></h2>
+            <p class="lead">
+              Shift 改为拉升 / 悬停上升、Ctrl 下降，并加入平滑响应；第三人称跟随视角成为可选镜头（默认关闭）；设置新增完整快捷键表，共 8 个分类 71 项参数。
+            </p>
+            <section class="panel">
+              <h2>本次变更</h2>
+              <ul>
+                <li><div><b>键位与手感</b><span>Shift 在正常飞行时为最大拉升、悬停时上升；Ctrl 为下降；不再使用 Shift 开火或作为最大加力。Space 仍为加力，Space+Shift 改为最大加力。升降与镜头使用平滑阻尼，避免生硬。</span></div></li>
+                <li><div><b>第三人称跟随</b><span>设置 → 镜头新增「第三人称跟随视角」，默认关闭。开启后用平滑跟随镜头替代刚性追尾，HUD 标签显示「跟随」；C 仍在第三人称与舱内之间切换。</span></div></li>
+                <li><div><b>快捷键表</b><span>设置新增「快捷键」标签，集中列出飞行、战斗、镜头与系统键位，支持搜索，并显示 Shift / Ctrl / Space+Shift 新键位。</span></div></li>
+                <li><div><b>设置扩展</b><span>共 8 个分类 71 项参数，新增第三人称跟随开关；界面缩放、HUD 布局编辑、Alt 精瞄与机炮辅助全部保留。</span></div></li>
+                <li><div><b>版本与公告</b><span>v1.5.0 及更早公告全部保留在更新栏；README、截图同步至 v1.6.0。</span></div></li>
+              </ul>
+            </section>
             <p class="release-note">
               Space 加力、Shift 拉升、Ctrl 下降；Space+Shift 最大加力。<br />
               第三人称跟随开关默认关闭；完整键位可在设置 → 快捷键查看。

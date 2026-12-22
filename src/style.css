@@ -1762,7 +1762,7 @@ kbd {
 }
 
 .keyguide-note {
-  margin: 0 0 12px;
+  margin: 0 0 10px;
   padding: 9px 12px;
   border: 1px solid rgba(226, 238, 238, 0.14);
   color: var(--muted);
@@ -1776,11 +1776,11 @@ kbd {
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding: 6px 0;
+  padding: 4px 0;
 }
 
 .keyguide-group {
-  margin-bottom: 12px;
+  margin-bottom: 10px;
 }
 
 .keyguide-group .settings-group-title {

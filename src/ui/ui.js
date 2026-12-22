@@ -403,7 +403,7 @@ export class UI {
     if (!panel) return;
     const note = document.createElement('p');
     note.className = 'keyguide-note';
-    note.textContent = 'Shift 拉升 / Ctrl 下降 · Space 加力 · Space+Shift 最大加力';
+    note.textContent = 'Shift 拉升 / Ctrl 下降 · Space 加力 · Space+Shift 最大加力 · I 俯仰翻转';
     panel.appendChild(note);
     this.keyGuideRows = [];
     for (const group of KEY_GUIDE) {

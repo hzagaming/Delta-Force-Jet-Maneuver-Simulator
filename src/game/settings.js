@@ -87,7 +87,8 @@ export const SETTINGS_TABS = [
 export const SETTING_DEFS = [
   { key: 'mouseFlight', tab: 'controls', group: '鼠标与输入', type: 'toggle', label: '鼠标驾驶', hint: '指针锁定后移动鼠标控制俯仰与滚转', default: true },
   { key: 'mouseSensitivity', tab: 'controls', group: '鼠标与输入', type: 'range', label: '鼠标灵敏度', hint: '鼠标俯仰 / 滚转输入倍率', min: 0.4, max: 2.5, step: 0.05, default: 1, unit: '×' },
-  { key: 'invertMouseY', tab: 'controls', group: '鼠标与输入', type: 'toggle', label: '反转俯仰', hint: '鼠标上移时压低机头', default: false },
+  { key: 'invertMouseY', tab: 'controls', group: '鼠标与输入', type: 'toggle', label: '鼠标反转俯仰', hint: '鼠标上移时压低机头', default: false },
+  { key: 'invertPitchKeys', tab: 'controls', group: '鼠标与输入', type: 'toggle', label: '俯仰按键翻转', hint: '默认开启：↑ 低头 / ↓ 抬头；Shift 拉升、Ctrl 下降与鼠标反转保持独立', default: true },
   { key: 'godLookSensitivity', tab: 'controls', group: '鼠标与输入', type: 'range', label: '自由视角灵敏度', hint: '上帝模式右键拖动镜头的旋转倍率', min: 0.4, max: 2.5, step: 0.05, default: 1, unit: '×' },
   { key: 'aimZoom', tab: 'controls', group: '瞄准', type: 'range', label: '精瞄缩放', hint: '按住 Alt 精瞄时的视野缩放倍率', min: 0.4, max: 0.9, step: 0.05, default: 0.65, unit: '×' },
   { key: 'aimSensitivity', tab: 'controls', group: '瞄准', type: 'range', label: '精瞄灵敏度', hint: '按住 Alt 精瞄时的鼠标灵敏度倍率', min: 0.2, max: 1, step: 0.05, default: 0.45, unit: '×' },

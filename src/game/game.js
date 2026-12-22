@@ -288,6 +288,7 @@ export class Game {
     this.input.mouseSensitivity = s.mouseSensitivity;
     this.input.aimSensitivity = s.aimSensitivity;
     this.input.invertY = s.invertMouseY;
+    this.input.invertPitchKeys = s.invertPitchKeys;
     document.documentElement.style.setProperty('--ui-scale', String(s.uiScale));
     this.player?.setTuning?.(this._flightTuning());
     this.cameras?.setTuning?.(this._cameraTuning());
@@ -470,6 +471,13 @@ export class Game {
       this.toggleMute();
     } else if (event.code === 'KeyV') {
       if (this.state !== 'loading') this.toggleAxes();
+    } else if (event.code === 'KeyI') {
+      if (this.state === 'playing' || this.state === 'dead') {
+        event.preventDefault();
+        const next = !this.settings.invertPitchKeys;
+        this.setSetting('invertPitchKeys', next);
+        this.ui?.radio(`俯仰按键翻转：${next ? '开启' : '关闭'}。`);
+      }
     }
   }
 
