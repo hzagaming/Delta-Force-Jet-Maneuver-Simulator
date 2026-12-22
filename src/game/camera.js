@@ -8,6 +8,9 @@ const _lookAt = new THREE.Vector3();
 const _up = new THREE.Vector3();
 const _dummy = new THREE.PerspectiveCamera();
 const _targetQuat = new THREE.Quaternion();
+const _godLine = new THREE.Vector3();
+const _godPerp = new THREE.Vector3();
+const _godRef = new THREE.Vector3();
 
 export class CameraController {
   constructor(camera, heightAt) {
@@ -18,22 +21,85 @@ export class CameraController {
     this.menuTime = 0;
     this.deathTime = 0;
     this.shakeSeed = Math.random() * 100;
+    this.godZoom = 1;
+    this.godSide = new THREE.Vector3(1, 0, 0);
+    this._godSideReady = false;
     this._snapNext = true;
   }
 
-  toggleMode() {
-    this.mode = this.mode === 'chase' ? 'cockpit' : 'chase';
+  cycleMode(modes = ['chase', 'cockpit']) {
+    const index = modes.indexOf(this.mode);
+    this.mode = modes[(index + 1) % modes.length] || modes[0];
     this._snapNext = true;
     return this.mode;
   }
 
-  snapFlight(player) {
+  snapFlight(player, enemy = null) {
     this._snapNext = false;
+    if (this.mode === 'god') {
+      this._computeGodTarget(player, enemy);
+      this.camera.position.copy(_desiredPos);
+      this.camera.quaternion.copy(_targetQuat);
+      this.camera.fov = CAMERA.godFov;
+      this.camera.updateProjectionMatrix();
+      return;
+    }
     this._computeTarget(player, true);
     this.camera.position.copy(_desiredPos);
     this.camera.quaternion.copy(_targetQuat);
     this.camera.fov = this.mode === 'chase' ? CAMERA.chaseFov : CAMERA.cockpitFov;
     this.camera.updateProjectionMatrix();
+  }
+
+  zoomGod(steps) {
+    this.godZoom = clamp(this.godZoom * (steps > 0 ? 1.12 : 0.89), 0.55, 1.8);
+  }
+
+  resetGodView() {
+    this.godZoom = 1;
+    this._godSideReady = false;
+  }
+
+  _computeGodTarget(player, enemy) {
+    _lookAt.copy(player.position);
+    if (enemy) _lookAt.add(enemy.position).multiplyScalar(0.5);
+    const separation = enemy ? player.position.distanceTo(enemy.position) : 0;
+    const distance = clamp(clamp(separation * 1.0, 55, 760) * this.godZoom, 35, 1300);
+    const elevation = 0.46;
+    const horizontal = Math.cos(elevation);
+    const vertical = Math.sin(elevation);
+
+    if (enemy) {
+      _godLine.set(enemy.position.x - player.position.x, 0, enemy.position.z - player.position.z);
+    } else {
+      _godLine.set(1, 0, 0);
+    }
+    if (_godLine.lengthSq() < 1) _godLine.copy(player.right);
+    _godLine.normalize();
+    _godPerp.set(-_godLine.z, 0, _godLine.x);
+    if (!this._godSideReady) {
+      _godRef.set(-player.forward.z, 0, player.forward.x);
+      if (_godRef.lengthSq() < 0.05) _godRef.copy(player.right);
+      if (_godPerp.dot(_godRef) < 0) _godPerp.negate();
+      this._godSideReady = true;
+    } else if (_godPerp.dot(this.godSide) < 0) {
+      _godPerp.negate();
+    }
+    this.godSide.copy(_godPerp);
+    const sway = Math.sin(this.time * 0.24) * 0.18;
+    _godPerp.applyAxisAngle(WORLD_UP, sway);
+
+    _desiredPos.set(
+      _lookAt.x + _godPerp.x * distance * horizontal,
+      _lookAt.y + distance * vertical,
+      _lookAt.z + _godPerp.z * distance * horizontal,
+    );
+    const ground = this.heightAt(_desiredPos.x, _desiredPos.z) + 12;
+    if (_desiredPos.y < ground) _desiredPos.y = ground;
+    _dummy.position.copy(_desiredPos);
+    _dummy.up.copy(WORLD_UP);
+    _dummy.lookAt(_lookAt);
+    _targetQuat.copy(_dummy.quaternion);
   }
 
   _computeTarget(player, immediate = false) {
@@ -59,8 +125,17 @@ export class CameraController {
     }
   }
 
-  updateFlight(dt, player) {
+  updateFlight(dt, player, enemy = null) {
     this.time += dt;
+    if (this.mode === 'god') {
+      if (this._snapNext) this.snapFlight(player, enemy);
+      this._computeGodTarget(player, enemy);
+      this.camera.position.copy(_desiredPos);
+      this.camera.quaternion.slerp(_targetQuat, 1 - Math.exp(-7 * dt));
+      this.camera.fov = damp(this.camera.fov, CAMERA.godFov, 3.2, dt);
+      this.camera.updateProjectionMatrix();
+      return;
+    }
     if (this._snapNext) this.snapFlight(player);
     this._computeTarget(player);
     // Position is rigidly attached to the airframe so the camera never falls

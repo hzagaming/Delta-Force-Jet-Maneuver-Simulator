@@ -9,9 +9,10 @@ import { Weapons } from './weapons.js';
 import { Mission } from './mission.js';
 import { Wingman } from './wingman.js';
 import { CameraController } from './camera.js';
+import { GodTrails } from './trails.js';
 import { HUD } from '../ui/hud.js';
 import { UI } from '../ui/ui.js';
-import { MANEUVERS, PLAYER, PRACTICE } from './constants.js';
+import { MANEUVERS, PLAYER, PRACTICE, ENEMY } from './constants.js';
 import { PLAYER_LOADOUTS, DEFAULT_PLAYER_LOADOUT, getPlayerLoadout } from './fleet.js';
 
 const SETTINGS_KEY = 'df-jet-maneuver-settings-v2';
@@ -19,6 +20,7 @@ const SHOWCASE_CENTER = new THREE.Vector3(1500, 0, 2100);
 const _showcaseNext = new THREE.Vector3();
 const _showcaseDummy = new THREE.PerspectiveCamera();
 const _showcaseTangent = new THREE.Vector3();
+const _godDir = new THREE.Vector3();
 
 export class Game {
   constructor({ canvas, hudCanvas }) {
@@ -56,6 +58,8 @@ export class Game {
 
     this.sound = new SoundSystem();
     this.effects = new Effects(this.scene);
+    this.godTrails = new GodTrails(this.scene);
+    this.godTrails.setResolution(window.innerWidth, window.innerHeight);
     this.player = new PlayerAircraft(this.scene, this.settings.aircraft);
     this.playerTarget = {
       id: 'player',
@@ -225,6 +229,7 @@ export class Game {
     this.camera.aspect = w / h;
     this.camera.updateProjectionMatrix();
     this.hud.resize();
+    this.godTrails.setResolution(w, h);
   }
 
   _onPointerLockChange() {
@@ -286,9 +291,11 @@ export class Game {
     this.elapsed += dt;
 
     if (this.state === 'playing') {
+      const wheel = this.input.takeWheel();
+      if (this.mode === 'god' && this.cameras.mode === 'god' && wheel) this.cameras.zoomGod(wheel);
       const controls = this.input.getFlightInput(dt);
       if (this.input.wasPressed('KeyC')) {
-        this.cameras.toggleMode();
+        this.cameras.cycleMode(this.mode === 'god' ? ['god', 'chase', 'cockpit'] : ['chase', 'cockpit']);
         this.player.setCockpitView(this.cameras.mode === 'cockpit');
       }
       let pendingNotice = null;
@@ -339,9 +346,10 @@ export class Game {
       g: player.gForce,
     });
     if (this.state === 'dead') this.cameras.updateDeath(dt);
-    else this.cameras.updateFlight(dt, player);
+    else this.cameras.updateFlight(dt, player, this.mode === 'god' ? this._godEnemy() : null);
     this.effects.update(dt, this.camera, this.renderer);
     this.world.update(dt, player.position);
+    if (this.mode === 'god' && this.state === 'playing') this.godTrails.update(dt, player, this._godEnemy());
   }
 
   _consumePlayerEvents() {
@@ -358,6 +366,39 @@ export class Game {
   _playerClearance() {
     const p = this.player.position;
     return p.y - Math.max(0, this.world.terrainHeight(p.x, p.z));
+  }
+
+  _godEnemy() {
+    return this.mission.enemyJets.find((enemy) => enemy.alive) || null;
+  }
+
+  getGodTelemetry() {
+    const player = this.player;
+    const weapons = this.weapons;
+    const heading = (radians) => ((THREE.MathUtils.radToDeg(radians) % 360) + 360) % 360;
+    const data = {
+      player: {
+        speed: player.getSpeedKmh(),
+        heading: heading(player.attitude.heading),
+        lock: weapons.locked ? 'locked' : weapons.lockProgress > 0.04 ? 'locking' : 'none',
+        missiles: player.ammo.missiles,
+      },
+      enemy: null,
+    };
+    const enemy = this._godEnemy();
+    if (enemy) {
+      _godDir.copy(player.position).sub(enemy.position);
+      const distance = _godDir.length();
+      _godDir.divideScalar(Math.max(distance, 0.001));
+      const enemyLock = distance < ENEMY.missileRange && enemy.missilesLeft > 0 && _godDir.dot(enemy.forward) > 0.55;
+      data.enemy = {
+        speed: enemy.speed * 3.6,
+        heading: heading(Math.atan2(enemy.forward.x, -enemy.forward.z)),
+        lock: enemyLock ? 'locked' : 'none',
+        missiles: enemy.missilesLeft,
+      };
+    }
+    return data;
   }
 
   _updateShowcase(dt) {
@@ -390,7 +431,7 @@ export class Game {
   }
 
   startMission(mode) {
-    this.mode = mode === 'free' ? 'free' : mode === 'aim' ? 'aim' : 'combat';
+    this.mode = mode === 'free' ? 'free' : mode === 'aim' ? 'aim' : mode === 'god' ? 'god' : 'combat';
     this.score = 0;
     this.elapsed = 0;
     this.lives = this.mode === 'combat' ? PLAYER.lives : Infinity;
@@ -398,8 +439,9 @@ export class Game {
 
     this.effects.clear();
     this.weapons.reset();
-    if (this.player.loadout.id !== this.settings.aircraft) {
-      this.player.setLoadout(this.settings.aircraft);
+    const desiredLoadout = this.mode === 'god' ? 'f45a_air' : this.settings.aircraft;
+    if (this.player.loadout.id !== desiredLoadout) {
+      this.player.setLoadout(desiredLoadout);
       this._applyAxesVisibility();
     }
     this.player.reset();
@@ -407,15 +449,18 @@ export class Game {
     this.playerTarget.health = this.player.health;
     this.mission.start(this.mode);
     this.wingman.reset();
-    this.wingman.show(this.mode !== 'aim');
+    this.wingman.show(this.mode !== 'aim' && this.mode !== 'god');
     if (this.mode === 'aim') this._applyPracticeAmmo();
     this.weapons.autoSelectTarget();
 
-    this.cameras.mode = 'chase';
-    this.cameras.snapFlight(this.player);
+    this.cameras.mode = this.mode === 'god' ? 'god' : 'chase';
+    if (this.mode === 'god') this.cameras.resetGodView();
+    this.cameras.snapFlight(this.player, this.mode === 'god' ? this._godEnemy() : null);
     this.player.setCockpitView(false);
     this.player.show(true);
     this.showcaseGroup.visible = false;
+    this.godTrails.setVisible(this.mode === 'god');
+    if (this.mode === 'god') this.godTrails.reset(this.player, this._godEnemy());
 
     this.state = 'playing';
     this.input.enable(true);
@@ -429,6 +474,9 @@ export class Game {
     } else if (this.mode === 'aim') {
       this.ui.banner('GUNNERY RANGE', '瞄准练习', '30mm 机炮 × 600 · 火箭弹 × 16 · T 切换靶标', 3200);
       this.ui.radio('靶场已就绪：30mm 机炮和 16 发火箭弹。清空靶标后自动补充。');
+    } else if (this.mode === 'god') {
+      this.ui.banner('GOD VIEW', '上帝模式', '蓝方 F-45A · 红方 DF-07 · 1v1 狗斗 · C 切换镜头', 3600);
+      this.ui.radio('上帝模式启动：蓝色为我方尾焰与轨迹，红色为敌方；C 切换镜头。');
     } else {
       this.ui.banner('FLIGHT ACADEMY', '机动教学', '按 1–7 演示机动，按 0 取消；其他时候可自由飞行', 3200);
       this.ui.radio('训练空域已开放：按 1–7 演示机动，按 Z 悬停。');
@@ -472,6 +520,7 @@ export class Game {
     this.player.show(false);
     this.playerTarget.alive = false;
     this.wingman.show(false);
+    this.godTrails.setVisible(false);
     this.state = 'menu';
     this.showcaseTime = 0;
     this.cameras.menuTime = 0;
@@ -540,7 +589,7 @@ export class Game {
   }
 
   damagePlayer(amount, source) {
-    if (this.state !== 'playing' || !this.player.alive) return;
+    if (this.state !== 'playing' || !this.player.alive || this.mode === 'god') return;
     const took = this.player.takeDamage(amount);
     if (took && this.player.health <= 0) this._playerLost('damage');
   }
@@ -558,6 +607,7 @@ export class Game {
     this.input.enable(false);
     this.state = 'dead';
     this.respawnTimer = PLAYER.respawnDelay;
+    if (this.mode === 'god') this.godTrails.setVisible(false);
     if (this.mode === 'combat') this.lives -= 1;
     if (this.mode === 'combat' && this.lives <= 0) {
       this.endMission('defeat');
@@ -578,12 +628,17 @@ export class Game {
     this.playerTarget.alive = true;
     this.playerTarget.health = this.player.health;
     this.state = 'playing';
-    this.cameras.snapFlight(this.player);
+    this.cameras.snapFlight(this.player, this.mode === 'god' ? this._godEnemy() : null);
     this.input.enable(true);
     this.weapons.autoSelectTarget();
+    if (this.mode === 'god') {
+      this.godTrails.setVisible(true);
+      this.godTrails.reset(this.player, this._godEnemy());
+    }
     this.ui.hideRespawn();
     this.ui.radio(this.mode === 'combat' ? '重新部署完成，继续行动。'
-      : this.mode === 'aim' ? '重新部署完成，继续瞄准练习。' : '重新部署完成。');
+      : this.mode === 'aim' ? '重新部署完成，继续瞄准练习。'
+        : this.mode === 'god' ? '重新部署完成，继续狗斗观察。' : '重新部署完成。');
   }
 
   _applyPracticeAmmo() {

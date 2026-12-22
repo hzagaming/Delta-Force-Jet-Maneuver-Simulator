@@ -162,6 +162,15 @@ export const PRACTICE = {
   groundHeight: 16,
 };
 
+export const DUEL = {
+  respawnDelay: 2.8,
+  missiles: 4,
+  spawnDistance: -360,
+  spawnSpread: 180,
+  missileStart: 4.5,
+  missileInterval: 9,
+};
+
 export const ENEMY = {
   total: 8,
   maxActive: 2,
@@ -210,5 +219,6 @@ export const CAMERA = {
   chaseOffset: { x: 0, y: 3.5, z: 18.5 },
   chaseFov: 62,
   cockpitFov: 74,
+  godFov: 52,
   cockpitOffset: { x: 0, y: 1.52, z: -3.9 },
 };

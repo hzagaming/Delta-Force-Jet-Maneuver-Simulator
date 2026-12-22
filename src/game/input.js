@@ -21,6 +21,7 @@ export class Input {
     this.mouseLocked = false;
     this.mouseStickX = 0;
     this.mouseStickY = 0;
+    this.wheel = 0;
     this._lastLockLoss = 0;
 
     window.addEventListener('keydown', (e) => {
@@ -47,6 +48,11 @@ export class Input {
       if (e.button === 2) this.mouseButtons.delete('right');
     });
     this.canvas.addEventListener('contextmenu', (e) => e.preventDefault());
+    window.addEventListener('wheel', (e) => {
+      if (!this.enabled) return;
+      e.preventDefault();
+      this.wheel += Math.sign(e.deltaY);
+    }, { passive: false });
 
     document.addEventListener('mousemove', (e) => {
       if (!this.mouseFlight || document.pointerLockElement !== this.canvas) return;
@@ -76,6 +82,7 @@ export class Input {
     this.mousePressed.clear();
     this.mouseStickX = 0;
     this.mouseStickY = 0;
+    this.wheel = 0;
   }
 
   clearEdges() {
@@ -89,6 +96,12 @@ export class Input {
 
   wasPressed(code) {
     return this.pressed.has(code);
+  }
+
+  takeWheel() {
+    const value = this.wheel;
+    this.wheel = 0;
+    return value;
   }
 
   mouseDown(button = 0) {

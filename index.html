@@ -51,7 +51,7 @@
                 <small>AIR MANEUVER LAB</small>
               </div>
             </div>
-            <div class="tag">UNOFFICIAL SIM <i></i> V1.0.6 <a class="tag-link" href="./announcement/index.html">公告</a><span class="tag-sep">·</span><a class="tag-link" href="./lab.html">模型测试</a></div>
+            <div class="tag">UNOFFICIAL SIM <i></i> V1.0.7 <a class="tag-link" href="./announcement/index.html">公告</a><span class="tag-sep">·</span><a class="tag-link" href="./lab.html">模型测试</a></div>
           </header>
 
           <div class="menu-main">
@@ -77,6 +77,11 @@
                 <button id="btn-aim" class="btn ghost" type="button">
                   <span class="btn-kicker">AIM RANGE</span>
                   <span class="btn-title">瞄准练习</span>
+                  <span class="btn-arrow">→</span>
+                </button>
+                <button id="btn-god" class="btn ghost" type="button">
+                  <span class="btn-kicker">GOD VIEW</span>
+                  <span class="btn-title">上帝模式</span>
                   <span class="btn-arrow">→</span>
                 </button>
               </div>
@@ -133,7 +138,7 @@
               <span><kbd>Space</kbd> 加力 · <kbd>Shift</kbd> 最大</span>
               <span><kbd>Z</kbd> 悬停</span>
               <span><kbd>Ctrl</kbd> 下降</span>
-              <span><kbd>C</kbd> 舱内</span>
+              <span><kbd>C</kbd> 镜头</span>
               <span><kbd>V</kbd> 坐标轴</span>
               <span><kbd>1</kbd>–<kbd>7</kbd> 机动</span>
               <span><kbd>左键</kbd> 机炮</span>
@@ -214,7 +219,7 @@
             <span><kbd>Ctrl</kbd> 下降</span>
             <span><kbd>V</kbd> 坐标轴</span>
             <span><kbd>1–7</kbd> 机动</span>
-            <span><kbd>C</kbd> 舱内</span>
+            <span><kbd>C</kbd> 镜头</span>
             <span><kbd>T</kbd> 目标</span>
             <span><kbd>H</kbd> 操作说明</span>
             <span><kbd>Esc</kbd> 暂停</span>
@@ -253,7 +258,7 @@
                 <p><kbd>G</kbd><span>火箭弹（CCIP 落点）</span></p>
                 <p><kbd>X</kbd><span>热诱弹</span></p>
                 <p><kbd>T</kbd><span>切换空中目标</span></p>
-                <p><kbd>C</kbd><span>追尾 / 舱内视角</span></p>
+                <p><kbd>C</kbd><span>追尾 / 舱内（上帝模式循环切换上帝镜头）</span></p>
               </div>
               <div class="control-group wide">
                 <h3>辅助与特技机动</h3>
@@ -268,7 +273,7 @@
               <button id="btn-restart" class="btn ghost compact" type="button"><span class="btn-title">重新出击</span></button>
               <button id="btn-quit" class="btn ghost compact" type="button"><span class="btn-title">返回主菜单</span></button>
             </div>
-            <div class="dialog-note">训练提示：Space 为加力、Shift 为最大加力，共享 5 秒燃料，耗尽后需先松开再等待回充；自动特技机动需要足够的离地高度（破S 至少 1000 米），低空请谨慎使用。</div>
+            <div class="dialog-note">训练提示：Space 为加力、Shift 为最大加力，共享 5 秒燃料，耗尽后需先松开再等待回充；自动特技机动需要足够的离地高度（破S 至少 1000 米），低空请谨慎使用。上帝模式中蓝方为我方、红方为敌方，滚轮可缩放。</div>
           </div>
         </section>
 
@@ -293,6 +298,31 @@
           </div>
         </section>
       </div>
+
+      <section id="god-panel" class="god-panel hidden" aria-label="上帝模式实时数据">
+        <div class="god-head">
+          <div><small>GOD VIEW</small><b>上帝模式</b></div>
+          <span class="god-hint">C 镜头 · 滚轮缩放</span>
+        </div>
+        <div class="god-team friendly">
+          <div class="god-team-name"><i></i><span>我方 F-45A 制空</span></div>
+          <div class="god-stats">
+            <div><small>速度 km/h</small><b id="god-friend-speed">--</b></div>
+            <div><small>航向</small><b id="god-friend-heading">---</b></div>
+            <div><small>锁定</small><b id="god-friend-lock">--</b></div>
+            <div><small>导弹</small><b id="god-friend-missiles">--</b></div>
+          </div>
+        </div>
+        <div class="god-team enemy">
+          <div class="god-team-name"><i></i><span>敌方 DF-07</span></div>
+          <div class="god-stats">
+            <div><small>速度 km/h</small><b id="god-enemy-speed">--</b></div>
+            <div><small>航向</small><b id="god-enemy-heading">---</b></div>
+            <div><small>锁定</small><b id="god-enemy-lock">--</b></div>
+            <div><small>导弹</small><b id="god-enemy-missiles">--</b></div>
+          </div>
+        </div>
+      </section>
     </div>
     <script type="module" src="/src/main.js"></script>
   </body>

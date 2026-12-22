@@ -331,7 +331,7 @@ button {
 .mode-actions {
   display: flex;
   flex-wrap: wrap;
-  gap: 14px;
+  gap: 10px;
   margin-bottom: 22px;
   max-width: 700px;
 }
@@ -427,16 +427,16 @@ button {
   flex: 1 1 0;
   min-width: 0;
   max-width: 225px;
-  padding: 14px 46px 14px 18px;
+  padding: 14px 36px 14px 14px;
 }
 
 .mode-actions .btn-arrow {
-  right: 16px;
-  font-size: 26px;
+  right: 12px;
+  font-size: 22px;
 }
 
 .mode-actions .btn-title {
-  font-size: 23px;
+  font-size: 22px;
   letter-spacing: 0.04em;
 }
 
@@ -705,6 +705,61 @@ kbd {
   padding: 16px 18px 14px;
   clip-path: polygon(0 0, calc(100% - 14px) 0, 100% 14px, 100% 100%, 0 100%);
 }
+
+#god-panel {
+  position: absolute;
+  top: 22px;
+  left: 24px;
+  z-index: 5;
+  width: 338px;
+  padding: 14px 16px 15px;
+  color: var(--ink);
+  pointer-events: none;
+  background: rgba(2, 11, 15, 0.74);
+  border: 1px solid rgba(190, 228, 230, 0.24);
+  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.3);
+  clip-path: polygon(0 0, calc(100% - 14px) 0, 100% 14px, 100% 100%, 0 100%);
+  backdrop-filter: blur(11px);
+}
+
+#god-panel::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 46px;
+  height: 1px;
+  background: linear-gradient(90deg, #58c8ff, #ff5d48);
+}
+
+.god-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 10px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid rgba(196, 230, 232, 0.14);
+}
+
+.god-head small { display: block; color: var(--cyan); font-size: 9px; letter-spacing: 0.22em; }
+.god-head b { display: block; margin-top: 2px; font-size: 20px; letter-spacing: 0.12em; }
+.god-hint { color: var(--dim); font-size: 9px; letter-spacing: 0.08em; white-space: nowrap; }
+
+.god-team { --team: #58c8ff; margin-top: 12px; padding-left: 9px; border-left: 2px solid var(--team); }
+.god-team.enemy { --team: #ff5d48; }
+
+.god-team-name { display: flex; align-items: center; gap: 7px; color: var(--team); font-size: 12px; font-weight: 600; letter-spacing: 0.1em; }
+.god-team-name i { width: 6px; height: 6px; background: var(--team); box-shadow: 0 0 10px var(--team); }
+
+.god-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 7px; margin-top: 7px; padding-top: 8px; border-top: 1px solid rgba(196, 230, 232, 0.1); }
+.god-stats div { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.god-stats small { color: var(--dim); font-size: 9px; letter-spacing: 0.1em; white-space: nowrap; }
+.god-stats b { color: var(--ink); font-size: 14px; font-weight: 600; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.god-stats b[data-state="locked"] { color: var(--team); }
+.god-stats b[data-state="locking"] { color: var(--cyan); }
+.god-stats b[data-state="none"] { color: var(--muted); }
+
+#flight-hud.god-mode .mission-panel { display: none; }
 
 .panel-cap {
   display: flex;
@@ -1511,6 +1566,14 @@ kbd {
     top: 14px;
     left: 14px;
   }
+  #god-panel {
+    width: 300px;
+    top: 14px;
+    left: 14px;
+    padding: 12px 13px 13px;
+  }
+  .god-stats { gap: 5px; }
+  .god-stats b { font-size: 12px; }
   .top-stats {
     top: 14px;
     right: 14px;

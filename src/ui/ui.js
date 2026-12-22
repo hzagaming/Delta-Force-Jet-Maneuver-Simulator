@@ -32,10 +32,12 @@ export class UI {
       'respawn-overlay', 'respawn-count', 'respawn-lives',
       'result-kicker', 'result-title', 'result-sub', 'result-score', 'result-time',
       'result-air', 'result-sam', 'result-radar', 'result-accuracy', 'result-note',
-      'btn-combat', 'btn-free', 'btn-aim', 'btn-mouse', 'btn-resume', 'btn-restart',
+      'btn-combat', 'btn-free', 'btn-aim', 'btn-god', 'btn-mouse', 'btn-resume', 'btn-restart',
       'btn-quit', 'btn-again', 'btn-result-menu', 'cockpit-layer', 'btn-axes',
       'special-status', 'special-title', 'special-sub',
       'aircraft-control', 'aircraft-hint', 'spec-aircraft', 'spec-weapon', 'spec-enemy',
+      'god-panel', 'god-friend-speed', 'god-friend-heading', 'god-friend-lock', 'god-friend-missiles',
+      'god-enemy-speed', 'god-enemy-heading', 'god-enemy-lock', 'god-enemy-missiles',
     ];
     for (const id of ids) this.dom[id] = document.getElementById(id);
     this.resultCard = document.querySelector('.result-card');
@@ -43,6 +45,7 @@ export class UI {
     this._bindButton('btn-combat', () => game.startMission('combat'));
     this._bindButton('btn-free', () => game.startMission('free'));
     this._bindButton('btn-aim', () => game.startMission('aim'));
+    this._bindButton('btn-god', () => game.startMission('god'));
     this._bindButton('btn-resume', () => game.resume());
     this._bindButton('btn-restart', () => game.restartMission());
     this._bindButton('btn-quit', () => game.quitToMenu());
@@ -149,6 +152,8 @@ export class UI {
     this.dom['cockpit-layer']?.classList.add('hidden');
     this.dom['screen-result']?.classList.add('hidden');
     this.dom['flight-hud']?.classList.add('hidden');
+    this.dom['flight-hud']?.classList.remove('god-mode');
+    this.dom['god-panel']?.classList.add('hidden');
     this.dom['screen-menu']?.classList.remove('hidden');
     this.hideRespawn();
     this._clearKillFeed();
@@ -169,6 +174,9 @@ export class UI {
     this.dom.radio?.classList.remove('show');
     this.dom.banner?.classList.remove('show');
     const aimMode = mode === 'aim';
+    const godMode = mode === 'god';
+    this.dom['flight-hud']?.classList.toggle('god-mode', godMode);
+    this.dom['god-panel']?.classList.add('hidden');
     this.tutorialMode = mode === 'free';
     this.tutorialCompleted.clear();
     this.tutorialShownId = null;
@@ -180,13 +188,17 @@ export class UI {
       this.dom['mission-title'].textContent = '瞄准练习';
       this.dom['mission-mode-chip'].textContent = 'AIM';
       this.dom['mission-note'].textContent = '30mm 机炮与 16 发火箭弹；T 切换靶标。';
+    } else if (godMode) {
+      this.dom['mission-title'].textContent = '上帝模式';
+      this.dom['mission-mode-chip'].textContent = 'GOD VIEW';
+      this.dom['mission-note'].textContent = '1v1 狗斗：蓝方为我方 F-45A，红方为敌方 DF-07。C 切换上帝 / 追尾 / 舱内镜头。';
     } else {
       this.dom['mission-title'].textContent = '机动教学';
       this.dom['mission-mode-chip'].textContent = 'TRAINING';
       this.dom['mission-note'].textContent = '自由训练：按 1–7 演示，按 0 取消；按 Z 悬停，按 V 查看坐标轴。破S 需至少 1000 米离地高度。';
     }
-    this.dom['mission-note'].style.display = mode === 'combat' ? '' : 'none';
-    this.dom['objective-list'].classList.toggle('hidden', mode !== 'combat');
+    this.dom['mission-note'].style.display = mode === 'combat' || godMode ? '' : 'none';
+    this.dom['objective-list'].classList.toggle('hidden', mode !== 'combat' && mode !== 'god');
     this.dom['tutorial-panel'].classList.toggle('hidden', !this.tutorialMode);
     this.dom['aim-panel'].classList.toggle('hidden', !aimMode);
     this.dom['tutorial-active-title'].textContent = '选择机动 · 按 1–7';
@@ -240,6 +252,8 @@ export class UI {
     this.hideRespawn();
     this.dom['cockpit-layer']?.classList.add('hidden');
     this.dom['flight-hud']?.classList.add('hidden');
+    this.dom['flight-hud']?.classList.remove('god-mode');
+    this.dom['god-panel']?.classList.add('hidden');
     this.dom['screen-menu']?.classList.add('hidden');
     this.dom['screen-result']?.classList.remove('hidden');
     this.resultCard?.classList.toggle('lose', result.outcome === 'defeat');
@@ -359,7 +373,8 @@ export class UI {
     this.dom['ammo-missile'].textContent = String(player.ammo.missiles);
     this.dom['ammo-rocket'].textContent = String(player.ammo.rockets);
     this.dom['ammo-flare'].textContent = String(player.ammo.flares);
-    this.dom['camera-label'].textContent = game.cameras.mode === 'chase' ? '视角：追尾' : '视角：舱内';
+    this.dom['camera-label'].textContent = game.cameras.mode === 'chase' ? '视角：追尾'
+      : game.cameras.mode === 'cockpit' ? '视角：舱内' : '视角：上帝';
     this.dom['damage-vignette'].style.opacity = String(Math.min(0.9, player.damageFlash));
 
     if (game.state === 'dead') {
@@ -441,6 +456,35 @@ export class UI {
     const game = this.game;
     const cockpitVisible = (game.state === 'playing' || game.state === 'paused') && game.cameras.mode === 'cockpit';
     this.dom['cockpit-layer']?.classList.toggle('hidden', !cockpitVisible);
+    const godVisible = game.mode === 'god' && game.state === 'playing' && game.player.alive;
+    this.dom['god-panel']?.classList.toggle('hidden', !godVisible);
+    if (godVisible) this._updateGodPanel();
     if (game.state === 'playing' || game.state === 'dead') this._updateHudValues();
+  }
+
+  _updateGodPanel() {
+    const data = this.game.getGodTelemetry();
+    const lockLabels = { locked: '锁定', locking: '锁定中', none: '未锁定' };
+    const set = (id, value, state = '') => {
+      const el = this.dom[id];
+      if (!el) return;
+      if (el.textContent !== value) el.textContent = value;
+      if (state) el.dataset.state = state;
+    };
+    set('god-friend-speed', String(Math.round(data.player.speed)));
+    set('god-friend-heading', `${String(Math.round(data.player.heading) % 360).padStart(3, '0')}°`);
+    set('god-friend-lock', lockLabels[data.player.lock], data.player.lock);
+    set('god-friend-missiles', String(data.player.missiles));
+    if (data.enemy) {
+      set('god-enemy-speed', String(Math.round(data.enemy.speed)));
+      set('god-enemy-heading', `${String(Math.round(data.enemy.heading) % 360).padStart(3, '0')}°`);
+      set('god-enemy-lock', lockLabels[data.enemy.lock] || '未锁定', data.enemy.lock);
+      set('god-enemy-missiles', String(data.enemy.missiles));
+    } else {
+      set('god-enemy-speed', '--');
+      set('god-enemy-heading', '---');
+      set('god-enemy-lock', '等待目标', 'none');
+      set('god-enemy-missiles', '--');
+    }
   }
 }

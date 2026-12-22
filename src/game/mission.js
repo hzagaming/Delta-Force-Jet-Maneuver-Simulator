@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import {
-  ENEMY, GUN, MISSION, PRACTICE, SAM, RADAR, SITES, PLAYER_SPAWN,
+  ENEMY, DUEL, GUN, MISSION, PRACTICE, SAM, RADAR, SITES, PLAYER_SPAWN,
 } from './constants.js';
 import { createJetModel, animateJetModel, disposeModel } from './models.js';
 import { createSAMModel, createRadarStation } from './facilities.js';
@@ -98,6 +98,13 @@ export class Mission {
     this.resetState();
     if (mode === 'aim') {
       this._startPractice(false);
+      return;
+    }
+    if (mode === 'god') {
+      this._spawnEnemyJet(true, {
+        aircraft: 'df07', nearPlayer: true, missilesLeft: DUEL.missiles, missileTimer: DUEL.missileStart,
+      });
+      this.spawnTimer = DUEL.respawnDelay;
       return;
     }
     if (mode !== 'combat') return;
@@ -216,8 +223,8 @@ export class Mission {
     this.targets.push(target);
   }
 
-  _spawnEnemyJet(initial = false) {
-    const aircraft = ENEMY_ROSTER[this.spawned] || 'df07';
+  _spawnEnemyJet(initial = false, options = {}) {
+    const aircraft = options.aircraft || ENEMY_ROSTER[this.spawned] || 'df07';
     const aircraftLabel = aircraft === 'f45a' ? 'F-45A' : 'DF-07';
     const model = createJetModel({
       variant: 'enemy',
@@ -227,12 +234,20 @@ export class Mission {
     const group = model.group;
     this.scene.add(group);
 
-    const x = randRange(-2200, 2200);
-    const z = randRange(-4300, -3300);
-    const y = randRange(1300, 1800);
+    const player = this.player;
+    let x = randRange(-2200, 2200);
+    let z = randRange(-4300, -3300);
+    let y = randRange(1300, 1800);
+    if (options.nearPlayer) {
+      const ahead = options.spawnDistance ?? DUEL.spawnDistance;
+      const side = randRange(-DUEL.spawnSpread, DUEL.spawnSpread);
+      x = player.position.x + player.forward.x * ahead + player.right.x * side;
+      z = player.position.z + player.forward.z * ahead + player.right.z * side;
+      const ground = this.world.terrainHeight(x, z);
+      y = clamp(player.position.y + randRange(-40, 180), ground + 320, 3600);
+    }
     group.position.set(x, y, z);
 
-    const player = this.player;
     _dummy.position.copy(group.position);
     _dummy.up.set(0, 1, 0);
     _dummy.lookAt(player.position);
@@ -260,7 +275,8 @@ export class Mission {
       health: ENEMY.health,
       maxHealth: ENEMY.health,
       gunTimer: randRange(0.25, 1.1),
-      missileTimer: randRange(7, 14),
+      missileTimer: options.missileTimer ?? randRange(7, 14),
+      missilesLeft: options.missilesLeft ?? 0,
       evadeSide: Math.random() < 0.5 ? -1 : 1,
       time: 0,
     };
@@ -391,6 +407,22 @@ export class Mission {
     if (this.mode === 'free') return;
     if (this.mode === 'aim') {
       this._updatePractice(dt);
+      return;
+    }
+    if (this.mode === 'god') {
+      for (const enemy of [...this.enemyJets]) {
+        if (enemy.alive) this._updateEnemy(enemy, dt);
+      }
+      if (this.enemyJets.length === 0) {
+        this.spawnTimer -= dt;
+        if (this.spawnTimer <= 0) {
+          this._spawnEnemyJet(false, {
+            aircraft: 'df07', nearPlayer: true, missilesLeft: DUEL.missiles, missileTimer: DUEL.missileStart,
+          });
+          this.weapons.autoSelectTarget();
+          this.spawnTimer = DUEL.respawnDelay;
+        }
+      }
       return;
     }
 
@@ -527,15 +559,18 @@ export class Mission {
         }
       }
       enemy.missileTimer -= dt;
+      const hasMissiles = this.mode !== 'god' || enemy.missilesLeft > 0;
       if (
         enemy.missileTimer <= 0 &&
+        hasMissiles &&
         distToPlayer < ENEMY.missileRange &&
         dot > 0.55 &&
         this.weapons.countIncomingMissiles() < 2
       ) {
         this.weapons.launchEnemyMissile(enemy, 'jet');
         this.game.sound.missile();
-        enemy.missileTimer = ENEMY.missileInterval + randRange(-4, 4);
+        if (this.mode === 'god') enemy.missilesLeft -= 1;
+        enemy.missileTimer = (this.mode === 'god' ? DUEL.missileInterval : ENEMY.missileInterval) + randRange(-3, 3);
       }
     }
   }
@@ -652,7 +687,7 @@ export class Mission {
     this.enemyJets = this.enemyJets.filter((e) => e !== enemy);
     if (label) this.game.registerKill(target, points, source, label);
     else this.game.registerKill(target, points, source);
-    this.spawnTimer = ENEMY.respawnDelay;
+    this.spawnTimer = this.mode === 'god' ? DUEL.respawnDelay : ENEMY.respawnDelay;
     if (this.kills.air < ENEMY.total) {
       const remaining = ENEMY.total - this.kills.air;
       if (remaining > 0 && enemy.team === 'enemy') {

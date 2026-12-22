@@ -11,6 +11,7 @@ const VARIANTS = {
     accent: 0xf0b84b,
     glass: 0x1d455f,
     number: 'DF-07',
+    flame: { outer: 0x2f7fff, inner: 0xc6ecff, glow: 0x62b9ff, core: 0xdff6ff },
   },
   showcase: {
     skin: 0xcfd4d9,
@@ -19,6 +20,7 @@ const VARIANTS = {
     accent: 0xf2f4f6,
     glass: 0x1b2b33,
     number: 'DF-00',
+    flame: { outer: 0x2f7fff, inner: 0xc6ecff, glow: 0x62b9ff, core: 0xdff6ff },
   },
   enemy: {
     skin: 0x4a4648,
@@ -27,6 +29,7 @@ const VARIANTS = {
     accent: 0xe04a35,
     glass: 0x19232b,
     number: 'VX-13',
+    flame: { outer: 0xff3220, inner: 0xffc7ae, glow: 0xff6042, core: 0xffe8d9 },
   },
   ally: {
     skin: 0x8e9aa2,
@@ -35,6 +38,7 @@ const VARIANTS = {
     accent: 0xf2f5f7,
     glass: 0x172b35,
     number: 'WK-01',
+    flame: { outer: 0x2f7fff, inner: 0xc6ecff, glow: 0x62b9ff, core: 0xdff6ff },
   },
 };
 
@@ -64,9 +68,9 @@ function getAfterburnerGlowTexture() {
   const ctx = canvas.getContext('2d');
   const gradient = ctx.createRadialGradient(64, 64, 0, 64, 64, 62);
   gradient.addColorStop(0, 'rgba(255,255,255,1)');
-  gradient.addColorStop(0.25, 'rgba(255,243,220,0.95)');
-  gradient.addColorStop(0.5, 'rgba(255,190,110,0.55)');
-  gradient.addColorStop(1, 'rgba(255,110,35,0)');
+  gradient.addColorStop(0.25, 'rgba(255,255,255,0.95)');
+  gradient.addColorStop(0.5, 'rgba(255,255,255,0.55)');
+  gradient.addColorStop(1, 'rgba(255,255,255,0)');
   ctx.fillStyle = gradient;
   ctx.fillRect(0, 0, 128, 128);
   afterburnerGlowTexture = new THREE.CanvasTexture(canvas);
@@ -75,10 +79,10 @@ function getAfterburnerGlowTexture() {
   return afterburnerGlowTexture;
 }
 
-function addAfterburnerVfx(flameGroup, radius, length) {
+function addAfterburnerVfx(flameGroup, radius, length, flame = {}) {
   const glow = new THREE.Sprite(new THREE.SpriteMaterial({
     map: getAfterburnerGlowTexture(),
-    color: 0xffc58a,
+    color: flame.glow ?? 0xffc58a,
     transparent: true,
     opacity: 0,
     depthWrite: false,
@@ -93,7 +97,7 @@ function addAfterburnerVfx(flameGroup, radius, length) {
   const diamonds = [];
   for (let i = 0; i < 3; i++) {
     const material = new THREE.MeshBasicMaterial({
-      color: 0xccecff,
+      color: flame.core ?? 0xccecff,
       transparent: true,
       opacity: 0.7,
       blending: THREE.AdditiveBlending,
@@ -600,11 +604,11 @@ function createGlbMaterials(palette) {
       clearcoat: 1, clearcoatRoughness: 0.04, envMapIntensity: 2.2, depthWrite: false,
     }),
     flameOuter: new THREE.MeshBasicMaterial({
-      color: 0xff5a14, transparent: true, opacity: 0.35, blending: THREE.AdditiveBlending,
+      color: palette.flame?.outer ?? 0xff5a14, transparent: true, opacity: 0.35, blending: THREE.AdditiveBlending,
       depthWrite: false, side: THREE.DoubleSide, toneMapped: false,
     }),
     flameInner: new THREE.MeshBasicMaterial({
-      color: 0x8edbff, transparent: true, opacity: 0.5, blending: THREE.AdditiveBlending,
+      color: palette.flame?.inner ?? 0x8edbff, transparent: true, opacity: 0.5, blending: THREE.AdditiveBlending,
       depthWrite: false, side: THREE.DoubleSide, toneMapped: false,
     }),
     redLight: new THREE.MeshBasicMaterial({ color: 0xff4237, toneMapped: false }),
@@ -612,7 +616,7 @@ function createGlbMaterials(palette) {
   };
 }
 
-function addGlbAfterburners(group, config, materials) {
+function addGlbAfterburners(group, config, materials, palette) {
   const afterburners = [];
   for (const nozzle of config.nozzles) {
     const flameGroup = new THREE.Group();
@@ -627,7 +631,7 @@ function addGlbAfterburners(group, config, materials) {
     const inner = addMesh(flameGroup, innerGeo, materials.flameInner);
     outer.renderOrder = 3;
     inner.renderOrder = 4;
-    const vfx = addAfterburnerVfx(flameGroup, nozzle.radius, nozzle.length);
+    const vfx = addAfterburnerVfx(flameGroup, nozzle.radius, nozzle.length, palette.flame);
     group.add(flameGroup);
     afterburners.push({ group: flameGroup, outer, inner, ...vfx });
   }
@@ -685,7 +689,7 @@ function createGlbJetModel({ variant, showMissiles, airframeKey, rocketPods = 0 
     : { gunMuzzle: null, rocketPods: [] };
   if (airframeKey === 'df07') addPilotFigure(group, materials, { y: 0.3, z: -4.95, scale: 1.15 });
 
-  const afterburners = addGlbAfterburners(group, config, materials);
+  const afterburners = addGlbAfterburners(group, config, materials, palette);
   addGlbNavLights(group, config, materials);
   const axes = createAxesGroup(config.axesLength);
   group.add(axes);
