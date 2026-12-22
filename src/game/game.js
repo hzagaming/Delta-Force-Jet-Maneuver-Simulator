@@ -256,6 +256,7 @@ export class Game {
       rollScale: s.rollScale,
       yawScale: s.yawScale,
       maxG: s.maxG,
+      turnRadiusScale: s.turnRadiusScale,
       stallSpeed: s.stallSpeed,
       throttleResponse: s.throttleResponse,
       gravityScale: s.gravityScale,

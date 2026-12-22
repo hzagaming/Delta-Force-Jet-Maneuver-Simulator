@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#050505" />
     <link rel="icon" type="image/svg+xml" href="../favicon.svg" />
-    <title>更新公告 · 三角洲行动 制空作战 | v1.8.0</title>
+    <title>更新公告 · 三角洲行动 制空作战 | v1.9.0</title>
     <style>
       :root {
         color-scheme: dark;
@@ -104,14 +104,15 @@
             <small>AIR MANEUVER LAB</small>
           </div>
         </div>
-        <div class="version">UNOFFICIAL FAN TRAINING SIM<br />v1.8.0</div>
+        <div class="version">UNOFFICIAL FAN TRAINING SIM<br />v1.9.0</div>
       </header>
 
       <div class="announcement-layout">
         <aside class="updates-rail" aria-label="更新栏">
           <div class="rail-cap">UPDATE LOG <span>更新栏</span></div>
           <nav class="updates-list">
-            <a class="update-link current active" href="#v1.8.0"><span class="update-version">v1.8.0 <i>NEW</i></span><span class="update-name">机动精修，声画并行</span></a>
+            <a class="update-link current active" href="#v1.9.0"><span class="update-version">v1.9.0 <i>NEW</i></span><span class="update-name">转弯更紧，跟随更贴</span></a>
+            <a class="update-link" href="#v1.8.0"><span class="update-version">v1.8.0</span><span class="update-name">机动精修，声画并行</span></a>
             <a class="update-link" href="#v1.7.0"><span class="update-version">v1.7.0</span><span class="update-name">俯仰可翻，键位随心</span></a>
             <a class="update-link" href="#v1.6.0"><span class="update-version">v1.6.0</span><span class="update-name">键位顺滑，跟随进阶</span></a>
             <a class="update-link" href="#v1.5.0"><span class="update-version">v1.5.0</span><span class="update-name">界面可塑，精瞄进阶</span></a>
@@ -126,21 +127,21 @@
         </aside>
 
         <div class="releases">
-          <article class="release" id="v1.8.0">
+          <article class="release" id="v1.9.0">
             <p class="eyebrow">RELEASE NOTICE · 更新公告</p>
-            <h1>v1.8.0<em>机动精修，声画并行</em></h1>
+            <h1>v1.9.0<em>转弯更紧，跟随更贴</em></h1>
             <p class="lead">
-              机动与气动物理继续细化：坡度载荷计入过载，高速操纵收敛，失速抖振与警告音接入；新增原创环境配乐与独立配乐控制；完成全界面和小屏 / 高缩放响应式修复，共 8 类 74 项设置。
+              新增「转弯半径倍率」设置，默认收紧到 0.85×；第三人称跟随镜头改为完全跟随飞机朝向与滚转；鼠标驾驶保持默认开启。设置扩展到 8 类 75 项。
             </p>
             <section class="panel">
               <h2>本次变更</h2>
               <ul>
-                <li><div><b>机动与气动物理</b><span>G 过载纳入坡度载荷；高速滚转与偏航操纵性小幅收敛；失速时产生机体抖振并周期性触发失速警告音，与 HUD 失速提示联动。</span></div></li>
-                <li><div><b>原创环境配乐</b><span>首次点击页面后启动循环合成配乐，覆盖菜单、飞行、暂停与结算；设置新增「背景配乐」与「配乐音量」，仍受主音量与 M 静音控制。</span></div></li>
-                <li><div><b>音效补齐</b><span>此前已定义但未接入的失速警告音随失速状态播放；静音与音量文案明确覆盖配乐。</span></div></li>
-                <li><div><b>响应式修复</b><span>设置导航在 720p 或高界面缩放下改为横向标签栏，避免「音效 / 机型与模式」被裁切；窗口尺寸变化即时更新。界面布局编辑条随界面缩放同步并自适应宽度。</span></div></li>
-                <li><div><b>文案与快捷提示</b><span>悬停提示与暂停帮助补上 Shift 上升，暂停帮助标明方向键默认翻转；快捷键表继续展示 I 俯仰翻转与全部键位。</span></div></li>
-                <li><div><b>设置与公告</b><span>共 8 个分类 74 项参数；v1.7.0 及更早公告全部保留在更新栏；README、截图同步至 v1.8.0。</span></div></li>
+                <li><div><b>转弯半径</b><span>设置 → 飞行物理新增「转弯半径倍率」，默认 0.85×；以基准最大过载换算实际可用转弯过载，数值越小转弯越紧，1.0 恢复基准半径。</span></div></li>
+                <li><div><b>跟随视角</b><span>第三人称跟随镜头不再使用水平线稳定，改为完全跟随飞机朝向与滚转；鼠标滚转时视图与机身一起滚转，并始终保持在飞机后方朝前。</span></div></li>
+                <li><div><b>鼠标操控</b><span>鼠标驾驶继续默认开启；设置提示已明确标注，关闭后仍可用方向键、Shift 与 Ctrl 操控。</span></div></li>
+                <li><div><b>物理联动</b><span>转弯半径倍率会同步影响转弯过载、G 过载显示与自动机动；基准「最大过载」设置仍可单独调整。</span></div></li>
+                <li><div><b>回归检查</b><span>失速抖振与警告音、原创配乐、设置导航自适应、界面布局工具栏、快捷键表与 I 俯仰翻转均保持正常。</span></div></li>
+                <li><div><b>设置与公告</b><span>共 8 个分类 75 项参数；v1.8.0 及更早公告保留在更新栏；README、截图同步至 v1.9.0。</span></div></li>
               </ul>
             </section>
             <div class="actions">
@@ -157,6 +158,29 @@
                 <span>↗</span>
               </a>
             </div>
+            <p class="release-note">
+              转弯半径默认 0.85×；第三人称跟随完全跟随朝向与滚转。<br />
+              鼠标驾驶默认开启；更多参数可在设置 → 飞行物理调整。
+            </p>
+          </article>
+
+          <article class="release" id="v1.8.0">
+            <p class="eyebrow">RELEASE ARCHIVE · v1.8.0</p>
+            <h2 class="release-title">v1.8.0<em>机动精修，声画并行</em></h2>
+            <p class="lead">
+              机动与气动物理继续细化：坡度载荷计入过载，高速操纵收敛，失速抖振与警告音接入；新增原创环境配乐与独立配乐控制；完成全界面和小屏 / 高缩放响应式修复，共 8 类 74 项设置。
+            </p>
+            <section class="panel">
+              <h2>本次变更</h2>
+              <ul>
+                <li><div><b>机动与气动物理</b><span>G 过载纳入坡度载荷；高速滚转与偏航操纵性小幅收敛；失速时产生机体抖振并周期性触发失速警告音，与 HUD 失速提示联动。</span></div></li>
+                <li><div><b>原创环境配乐</b><span>首次点击页面后启动循环合成配乐，覆盖菜单、飞行、暂停与结算；设置新增「背景配乐」与「配乐音量」，仍受主音量与 M 静音控制。</span></div></li>
+                <li><div><b>音效补齐</b><span>此前已定义但未接入的失速警告音随失速状态播放；静音与音量文案明确覆盖配乐。</span></div></li>
+                <li><div><b>响应式修复</b><span>设置导航在 720p 或高界面缩放下改为横向标签栏，避免「音效 / 机型与模式」被裁切；窗口尺寸变化即时更新。界面布局编辑条随界面缩放同步并自适应宽度。</span></div></li>
+                <li><div><b>文案与快捷提示</b><span>悬停提示与暂停帮助补上 Shift 上升，暂停帮助标明方向键默认翻转；快捷键表继续展示 I 俯仰翻转与全部键位。</span></div></li>
+                <li><div><b>设置与公告</b><span>共 8 个分类 74 项参数；v1.7.0 及更早公告全部保留在更新栏；README、截图同步至 v1.8.0。</span></div></li>
+              </ul>
+            </section>
             <p class="release-note">
               失速提示音、坡度过载、高速操纵与原创配乐已接入；M 静音，设置中可单独调背景配乐。<br />
               设置导航在 720p / 高缩放下自动横向排列。

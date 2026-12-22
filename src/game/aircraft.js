@@ -48,6 +48,7 @@ export class PlayerAircraft {
       rollScale: 1,
       yawScale: 1,
       maxG: FLIGHT.maxG,
+      turnRadiusScale: 1,
       stallSpeed: FLIGHT.stallSpeed,
       throttleResponse: 1,
       gravityScale: 1,
@@ -238,7 +239,9 @@ export class PlayerAircraft {
     const stallSpeed = this.tuning.stallSpeed;
     const stallFrac = clamp(this.speed / stallSpeed, 0, 1);
     const authority = clamp(stallFrac, 0.16 / this.tuning.stallSeverity, 1);
-    const gLimitedPitch = (this.tuning.maxG * 9.81) / Math.max(this.speed, 28);
+    const turnRadiusScale = clamp(this.tuning.turnRadiusScale ?? 1, 0.5, 2);
+    const effectiveMaxG = this.tuning.maxG / turnRadiusScale;
+    const gLimitedPitch = (effectiveMaxG * 9.81) / Math.max(this.speed, 28);
     let pitchCmd = this.smoothed.pitch *
       Math.min(FLIGHT.pitchRate * this.tuning.pitchScale, gLimitedPitch) * authority;
     const highSpeed = smoothstep(0.78, 1.18, mach);
@@ -270,7 +273,7 @@ export class PlayerAircraft {
     this.attitude.heading = Math.atan2(this.forward.x, -this.forward.z);
     const bankLoad = 1 / Math.max(Math.abs(Math.cos(this.attitude.bank)), 0.25);
     const pitchLoad = 1 + (this.pitchRate * this.speed) / 9.81;
-    const load = clamp(this.pitchRate >= 0 ? Math.max(pitchLoad, bankLoad) : pitchLoad, -3, this.tuning.maxG + 1.5);
+    const load = clamp(this.pitchRate >= 0 ? Math.max(pitchLoad, bankLoad) : pitchLoad, -3, effectiveMaxG + 1.5);
     this.gForce = damp(this.gForce, load, 5, dt);
 
     if (this.maneuver) this._updateManeuverProgress(dt);

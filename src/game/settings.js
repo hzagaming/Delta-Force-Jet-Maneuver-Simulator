@@ -85,7 +85,7 @@ export const SETTINGS_TABS = [
 ];
 
 export const SETTING_DEFS = [
-  { key: 'mouseFlight', tab: 'controls', group: '鼠标与输入', type: 'toggle', label: '鼠标驾驶', hint: '指针锁定后移动鼠标控制俯仰与滚转', default: true },
+  { key: 'mouseFlight', tab: 'controls', group: '鼠标与输入', type: 'toggle', label: '鼠标驾驶', hint: '默认开启；指针锁定后移动鼠标控制俯仰与滚转', default: true },
   { key: 'mouseSensitivity', tab: 'controls', group: '鼠标与输入', type: 'range', label: '鼠标灵敏度', hint: '鼠标俯仰 / 滚转输入倍率', min: 0.4, max: 2.5, step: 0.05, default: 1, unit: '×' },
   { key: 'invertMouseY', tab: 'controls', group: '鼠标与输入', type: 'toggle', label: '鼠标反转俯仰', hint: '鼠标上移时压低机头', default: false },
   { key: 'invertPitchKeys', tab: 'controls', group: '鼠标与输入', type: 'toggle', label: '俯仰按键翻转', hint: '默认开启：↑ 低头 / ↓ 抬头；Shift 拉升、Ctrl 下降与鼠标反转保持独立', default: true },
@@ -110,7 +110,8 @@ export const SETTING_DEFS = [
   { key: 'pitchScale', tab: 'flight', group: '操纵与过载', type: 'range', label: '俯仰率', hint: '拉起 / 推杆的角速度倍率', min: 0.6, max: 1.5, step: 0.05, default: 1, unit: '×' },
   { key: 'rollScale', tab: 'flight', group: '操纵与过载', type: 'range', label: '滚转率', hint: 'A/D 滚转的角速度倍率', min: 0.6, max: 1.5, step: 0.05, default: 1, unit: '×' },
   { key: 'yawScale', tab: 'flight', group: '操纵与过载', type: 'range', label: '偏航率', hint: 'Q/E 偏航的角速度倍率', min: 0.6, max: 1.5, step: 0.05, default: 1, unit: '×' },
-  { key: 'maxG', tab: 'flight', group: '操纵与过载', type: 'range', label: '最大过载', hint: '机体可承受的最大法向过载', min: 6, max: 18, step: 0.5, default: FLIGHT.maxG, unit: 'G' },
+  { key: 'maxG', tab: 'flight', group: '操纵与过载', type: 'range', label: '最大过载', hint: '基准法向过载；实际转弯过载受转弯半径倍率影响', min: 6, max: 18, step: 0.5, default: FLIGHT.maxG, unit: 'G' },
+  { key: 'turnRadiusScale', tab: 'flight', group: '操纵与过载', type: 'range', label: '转弯半径倍率', hint: '越小转弯越紧；1.0 为基准半径，0.85 约为基准的 85%', min: 0.75, max: 1.2, step: 0.05, default: 0.85, unit: '×' },
   { key: 'controlResponse', tab: 'flight', group: '操纵与过载', type: 'range', label: '操纵响应', hint: '操纵面输入与角速度的响应快慢', min: 0.5, max: 1.6, step: 0.05, default: 1, unit: '×' },
   { key: 'pitchResponse', tab: 'flight', group: '操纵与过载', type: 'range', label: '俯仰响应', hint: '俯仰输入的单独响应倍率', min: 0.5, max: 1.6, step: 0.05, default: 1, unit: '×' },
   { key: 'rollResponse', tab: 'flight', group: '操纵与过载', type: 'range', label: '滚转响应', hint: '滚转输入的单独响应倍率', min: 0.5, max: 1.6, step: 0.05, default: 1, unit: '×' },
@@ -128,7 +129,7 @@ export const SETTING_DEFS = [
   { key: 'chaseDistance', tab: 'camera', group: '跟随与自由视角', type: 'range', label: '追尾距离', hint: '追尾镜头与飞机的距离倍率', min: 0.7, max: 1.5, step: 0.05, default: 1, unit: '×' },
   { key: 'cameraShake', tab: 'camera', group: '跟随与自由视角', type: 'range', label: '镜头震动', hint: '发动机、加力与开火震动的倍率', min: 0, max: 2, step: 0.1, default: 1, unit: '×' },
   { key: 'godSway', tab: 'camera', group: '跟随与自由视角', type: 'range', label: '自动镜头摆动', hint: '上帝模式自动环绕时的左右摆幅', min: 0, max: 1.5, step: 0.05, default: 1, unit: '×' },
-  { key: 'thirdPersonFollow', tab: 'camera', group: '跟随与自由视角', type: 'toggle', label: '第三人称跟随视角', hint: '开启后用平滑跟随镜头替代追尾镜头，默认关闭', default: false },
+  { key: 'thirdPersonFollow', tab: 'camera', group: '跟随与自由视角', type: 'toggle', label: '第三人称跟随视角', hint: '开启后第三人称镜头完全跟随飞机朝向与滚转，默认关闭', default: false },
 
   { key: 'worldTheme', tab: 'world', group: '场景主题', type: 'select', label: '场景主题', hint: '切换天空、雾效、光照，并重置地表 / 水体 / 云层颜色', default: 'valley', options: WORLD_THEME_OPTIONS },
   { key: 'terrainTint', tab: 'world', group: '场景配色', type: 'color', label: '地表染色', hint: '地形顶点色的整体染色，可自定义', default: '#ffffff' },
