@@ -131,7 +131,7 @@ export class Weapons {
     if (player.alive && allowInput) {
       if (input.wasPressed('KeyT')) this.cycleTarget();
       this.updateLock(dt);
-      if (input.isDown('Space') || input.mouseDown(0)) this.tryFireGun();
+      if (input.mouseDown(0) || input.mouseWasPressed(0)) this.tryFireGun();
       if (input.wasPressed('KeyR') || input.mouseWasPressed(2)) this.tryFireMissile();
       if (input.isDown('KeyG')) this.tryFireRocket();
       if (input.wasPressed('KeyX')) this.releaseFlares();

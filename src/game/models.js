@@ -158,13 +158,6 @@ function addF45ADetails(group, config, materials, rocketPods, palette, variant) 
   pilot.add(helmet, visor, torso, headrest);
   group.add(pilot);
 
-  for (const z of [-3.08, -3.68]) {
-    const bow = new THREE.Mesh(new THREE.TorusGeometry(1, 0.013, 5, 26, Math.PI), materials.dark);
-    bow.scale.set(0.635, 0.55, 1);
-    bow.position.set(0, 0.212, z);
-    group.add(bow);
-  }
-
   const markingColor = variant === 'showcase' ? palette.dark : palette.accent;
   const markingTexture = makeLabelTexture('F-45A', markingColor);
   if (variant === 'showcase') {
@@ -227,7 +220,7 @@ function addF45ADetails(group, config, materials, rocketPods, palette, variant) 
   for (let i = 0; i < Math.min(2, rocketPods); i++) {
     pods.push(addF45ARocketPod(group, i === 0 ? -1 : 1, materials));
   }
-  return { gunMuzzle, rocketPods: pods };
+  return { gunMuzzle, rocketPods: pods, externalGun: gun };
 }
 
 function wingGeometry(points, thickness, mirror = false) {
@@ -524,7 +517,7 @@ const GLB_AIRFRAMES = {
     rotationY: 0,
     position: [0, -0.81 * 1.1, 0],
     cockpitOffset: { x: 0, y: 0.35, z: -4.1 },
-    glassOpacity: 0.52,
+    glassOpacity: 0.45,
     axesLength: 25,
     navLights: { red: [-6.35, -0.85, 3.7], green: [6.35, -0.85, 3.7] },
     nozzles: [
@@ -661,7 +654,7 @@ function createGlbJetModel({ variant, showMissiles, airframeKey, rocketPods = 0 
   return {
     group, variant, palette, materials, airframe: airframeKey,
     modelRoot: root, afterburners, elevators: [], ailerons: [], missiles,
-    gunMuzzle: details.gunMuzzle, rocketPods: details.rocketPods,
+    gunMuzzle: details.gunMuzzle, rocketPods: details.rocketPods, externalGun: details.externalGun,
     canopy: null, fins: [], axes, cockpitOffset: config.cockpitOffset,
   };
 }
@@ -723,22 +716,23 @@ function createAxesGroup(length = 26) {
 }
 
 export function animateJetModel(parts, state, time) {
-  const { throttle = 0, afterburner = false, pitch = 0, roll = 0 } = state || {};
+  const { throttle = 0, afterburner = false, maxAfterburner = false, pitch = 0, roll = 0 } = state || {};
   const ab = afterburner ? 1 : 0;
-  const base = 0.22 + throttle * 0.52 + ab * 1.18;
+  const boost = afterburner ? 1 + (maxAfterburner ? 0.18 : 0) : 0;
+  const base = 0.22 + throttle * 0.52 + boost * 1.18;
   parts.afterburners.forEach((flame, index) => {
     const flicker = 0.92 + 0.06 * Math.sin(time * 43 + index * 2.4) + 0.04 * Math.sin(time * 71 + index * 1.1);
     const visible = throttle > 0.08;
     flame.outer.visible = visible;
     flame.inner.visible = visible;
-    flame.outer.scale.set(1 + ab * 0.18, 1 + ab * 0.18, Math.max(0.05, base * 0.9 * flicker));
+    flame.outer.scale.set(1 + boost * 0.18, 1 + boost * 0.18, Math.max(0.05, base * 0.9 * flicker));
     flame.inner.scale.set(1, 1, Math.max(0.05, base * 0.66 * flicker));
-    flame.outer.material.opacity = 0.08 + throttle * 0.2 + ab * 0.3;
-    flame.inner.material.opacity = 0.16 + throttle * 0.3 + ab * 0.1;
+    flame.outer.material.opacity = 0.08 + throttle * 0.2 + boost * 0.3;
+    flame.inner.material.opacity = 0.16 + throttle * 0.3 + boost * 0.1;
     if (flame.glow) {
       flame.glow.visible = ab > 0.02;
-      flame.glow.scale.setScalar(flame.glowScale * (0.8 + 0.55 * ab) * (0.94 + 0.06 * Math.sin(time * 51 + index)));
-      flame.glow.material.opacity = ab * 0.72;
+      flame.glow.scale.setScalar(flame.glowScale * (0.8 + 0.55 * boost) * (0.94 + 0.06 * Math.sin(time * 51 + index)));
+      flame.glow.material.opacity = boost * 0.72;
     }
     if (flame.diamonds) {
       const pulse = 0.9 + 0.1 * Math.sin(time * 37 + index * 1.9);

@@ -287,11 +287,14 @@ export class Game {
 
     if (this.state === 'playing') {
       const controls = this.input.getFlightInput(dt);
-      if (this.input.wasPressed('KeyC')) this.cameras.toggleMode();
+      if (this.input.wasPressed('KeyC')) {
+        this.cameras.toggleMode();
+        this.player.setCockpitView(this.cameras.mode === 'cockpit');
+      }
       let pendingNotice = null;
-      if (this.input.wasPressed('KeyF') && this.player.toggleHover()) {
+      if (this.input.wasPressed('KeyZ') && this.player.toggleHover()) {
         pendingNotice = this.player.hoverMode
-          ? '悬停模式启动：速度制动并自动配平。W/S 升降，Q/E 转向，F 恢复飞行。'
+          ? '悬停模式启动：速度制动并自动配平。W/S 升降，Ctrl 下降，Q/E 转向，Z 恢复飞行。'
           : '恢复飞行模式：推力恢复，保持当前航向。';
       }
       if (this.input.wasPressed('Digit0')) this.player.cancelManeuver();
@@ -330,6 +333,7 @@ export class Game {
     this.sound.update({
       throttle: player.throttle,
       afterburner: player.afterburner,
+      maxAfterburner: player.maxAfterburner,
       speed: player.speed,
       active: this.state === 'playing' && player.alive,
       g: player.gForce,
@@ -408,6 +412,7 @@ export class Game {
 
     this.cameras.mode = 'chase';
     this.cameras.snapFlight(this.player);
+    this.player.setCockpitView(false);
     this.player.show(true);
     this.showcaseGroup.visible = false;
 
@@ -425,7 +430,7 @@ export class Game {
       this.ui.radio('靶场已就绪：30mm 机炮和 16 发火箭弹。清空靶标后自动补充。');
     } else {
       this.ui.banner('FLIGHT ACADEMY', '机动教学', '按 1–7 演示机动，按 0 取消；其他时候可自由飞行', 3200);
-      this.ui.radio('训练空域已开放：按 1–7 演示机动，按 F 悬停。');
+      this.ui.radio('训练空域已开放：按 1–7 演示机动，按 Z 悬停。');
     }
     this.input.requestPointerLock();
   }

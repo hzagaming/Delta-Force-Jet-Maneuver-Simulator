@@ -183,7 +183,7 @@ export class UI {
     } else {
       this.dom['mission-title'].textContent = '机动教学';
       this.dom['mission-mode-chip'].textContent = 'TRAINING';
-      this.dom['mission-note'].textContent = '自由训练：按 1–7 演示，按 0 取消；按 F 悬停，按 V 查看坐标轴。破S 需至少 1000 米离地高度。';
+      this.dom['mission-note'].textContent = '自由训练：按 1–7 演示，按 0 取消；按 Z 悬停，按 V 查看坐标轴。破S 需至少 1000 米离地高度。';
     }
     this.dom['mission-note'].style.display = mode === 'combat' ? '' : 'none';
     this.dom['objective-list'].classList.toggle('hidden', mode !== 'combat');
@@ -359,7 +359,7 @@ export class UI {
     this.dom['ammo-missile'].textContent = String(player.ammo.missiles);
     this.dom['ammo-rocket'].textContent = String(player.ammo.rockets);
     this.dom['ammo-flare'].textContent = String(player.ammo.flares);
-    this.dom['camera-label'].textContent = game.cameras.mode === 'chase' ? '视角：追尾' : '视角：座舱';
+    this.dom['camera-label'].textContent = game.cameras.mode === 'chase' ? '视角：追尾' : '视角：舱内';
     this.dom['damage-vignette'].style.opacity = String(Math.min(0.9, player.damageFlash));
 
     if (game.state === 'dead') {
@@ -383,7 +383,7 @@ export class UI {
         special.classList.remove('is-hover');
       } else if (game.state === 'playing' && player.alive && player.hoverMode) {
         this.dom['special-title'].textContent = '悬停模式 · HOVER';
-        this.dom['special-sub'].textContent = 'W/S 升降 · Q/E 转向 · F 恢复飞行';
+        this.dom['special-sub'].textContent = 'W/S 升降 · Ctrl 下降 · Q/E 转向 · Z 恢复飞行';
         special.classList.remove('hidden');
         special.classList.add('is-hover');
         special.classList.remove('is-maneuver');

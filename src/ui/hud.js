@@ -614,7 +614,7 @@ export class HUD {
       ctx.fillStyle = player.afterburner ? C.amber : 'rgba(215,247,245,.74)';
       ctx.textAlign = 'left';
       ctx.font = font(12 * s, 600);
-      ctx.fillText(`${Math.round(player.throttle * 100)}%${player.afterburner ? '  AB' : ''}`, bx + barW + 8 * s, y);
+      ctx.fillText(`${Math.round(player.throttle * 100)}%${player.maxAfterburner ? '  MAX' : player.afterburner ? '  AB' : ''}`, bx + barW + 8 * s, y);
     }
 
     const abY = y + 15 * s;

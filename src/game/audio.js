@@ -118,7 +118,7 @@ export class SoundSystem {
     }
   }
 
-  update({ throttle = 0, afterburner = false, speed = 0, active = true, g = 1 } = {}) {
+  update({ throttle = 0, afterburner = false, maxAfterburner = false, speed = 0, active = true, g = 1 } = {}) {
     if (!this.ready) return;
     const t = this.ctx.currentTime;
     this.active = active;
@@ -126,12 +126,13 @@ export class SoundSystem {
     const target = active ? 1 : 0;
     const engGain = target * (0.018 + throttle * 0.07);
     const ab = afterburner && active ? 1 : 0;
+    const maxAb = ab && maxAfterburner ? 1 : 0;
     const wind = target * clamp((speed - 70) / 330, 0, 1) * 0.085;
     e.gain.gain.setTargetAtTime(engGain, t, 0.12);
-    e.filter.frequency.setTargetAtTime(280 + throttle * 780 + ab * 400, t, 0.15);
+    e.filter.frequency.setTargetAtTime(280 + throttle * 780 + ab * 400 + maxAb * 120, t, 0.15);
     e.turbine.frequency.setTargetAtTime(58 + throttle * 115 + ab * 45, t, 0.2);
     e.turbineGain.gain.setTargetAtTime(target * (0.006 + throttle * 0.018), t, 0.15);
-    e.abGain.gain.setTargetAtTime(target * ab * 0.16, t, 0.1);
+    e.abGain.gain.setTargetAtTime(target * ab * 0.16 + target * maxAb * 0.04, t, 0.1);
     e.abFilter.frequency.setTargetAtTime(190 + ab * 520 + clamp(g - 1, 0, 5) * 50, t, 0.12);
     e.windGain.gain.setTargetAtTime(wind, t, 0.18);
     e.windFilter.frequency.setTargetAtTime(620 + clamp(speed / 400, 0, 1) * 1500, t, 0.2);

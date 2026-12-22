@@ -38,6 +38,7 @@ export class PlayerAircraft {
     this.speed = PLAYER_SPAWN.speed;
     this.throttle = PLAYER_SPAWN.throttle;
     this.afterburner = false;
+    this.maxAfterburner = false;
     this.abFuel = AFTERBURNER.seconds;
     this.abRechargeDelay = 0;
     this.abDepleted = false;
@@ -92,6 +93,7 @@ export class PlayerAircraft {
     this.speed = PLAYER_SPAWN.speed;
     this.throttle = PLAYER_SPAWN.throttle;
     this.afterburner = false;
+    this.maxAfterburner = false;
     this.abFuel = AFTERBURNER.seconds;
     this.abRechargeDelay = 0;
     this.abDepleted = false;
@@ -142,6 +144,7 @@ export class PlayerAircraft {
 
     if (hover) {
       this.afterburner = false;
+      this.maxAfterburner = false;
       this._rechargeAfterburner(dt);
       this._updateHover(dt, controls);
       this._tickTimers(dt);
@@ -152,13 +155,14 @@ export class PlayerAircraft {
     if (controls.throttle !== 0) {
       this.throttle = clamp(this.throttle + controls.throttle * FLIGHT.throttleRate * dt, 0, 1);
     }
-    const wantsAB = Boolean(controls.afterburner);
+    const wantsAB = Boolean(controls.afterburner || controls.maxAfterburner);
     if (!wantsAB) this.abDepleted = false;
     const canAB = wantsAB && !this.abDepleted && this.abFuel > 0;
     if (canAB && this.throttle < FLIGHT.abMinThrottle) {
       this.throttle = Math.min(FLIGHT.abMinThrottle, this.throttle + 1.6 * dt);
     }
     this.afterburner = canAB && this.throttle >= FLIGHT.abMinThrottle - 0.001;
+    this.maxAfterburner = this.afterburner && Boolean(controls.maxAfterburner);
     if (this.afterburner) {
       this.abFuel = Math.max(0, this.abFuel - dt);
       this.abRechargeDelay = AFTERBURNER.rechargeDelay;
@@ -170,9 +174,10 @@ export class PlayerAircraft {
     this.syncVectors();
     const altitude = this.position.y;
     const density = lerp(1, 0.38, smoothstep(4200, 8200, altitude));
+    const abThrust = FLIGHT.abThrust * (this.maxAfterburner ? FLIGHT.maxAbMult : 1);
     const thrust =
       (0.08 + this.throttle * 0.92) * FLIGHT.dryThrust * density +
-      (this.afterburner ? FLIGHT.abThrust * density : 0);
+      (this.afterburner ? abThrust * density : 0);
     const induced = (Math.abs(this.pitchRate) + Math.abs(this.yawRate) * 0.45 + Math.abs(this.rollRate) * 0.12) *
       this.speed * 0.085;
     const drag = FLIGHT.dragBase + FLIGHT.dragK * this.speed * this.speed + induced;
@@ -214,6 +219,10 @@ export class PlayerAircraft {
     this._animate();
   }
 
+  setCockpitView(active) {
+    if (this.parts?.externalGun) this.parts.externalGun.visible = !active;
+  }
+
   setHover(active) {
     if (!this.alive || this.hoverMode === active) return false;
     if (active) {
@@ -221,6 +230,7 @@ export class PlayerAircraft {
       this.hoverMode = true;
       this.hoverClimb = 0;
       this.afterburner = false;
+      this.maxAfterburner = false;
     } else {
       this.hoverMode = false;
       this.hoverClimb = 0;
@@ -246,6 +256,7 @@ export class PlayerAircraft {
     };
     this.throttle = 1;
     this.afterburner = false;
+    this.maxAfterburner = false;
     return true;
   }
 
@@ -272,7 +283,8 @@ export class PlayerAircraft {
   }
 
   _updateHover(dt, controls) {
-    this.hoverClimb = damp(this.hoverClimb, controls.throttle * HOVER.climbRate, HOVER.climbAccel, dt);
+    const vertical = clamp(controls.throttle - (controls.descend ? 1 : 0), -1, 1);
+    this.hoverClimb = damp(this.hoverClimb, vertical * HOVER.climbRate, HOVER.climbAccel, dt);
     this.speed = damp(this.speed, 0, HOVER.brakeRate, dt);
     if (this.speed < 0.75) this.speed = 0;
 
@@ -464,6 +476,7 @@ export class PlayerAircraft {
     animateJetModel(this.parts, {
       throttle: throttleOverride ?? this.throttle,
       afterburner: this.afterburner,
+      maxAfterburner: this.maxAfterburner,
       pitch: this.smoothed.pitch,
       roll: this.smoothed.roll,
     }, this.time);

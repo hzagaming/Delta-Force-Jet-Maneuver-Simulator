@@ -14,46 +14,20 @@
       <div id="cockpit-layer" class="hidden" aria-hidden="true">
         <svg viewBox="0 0 1600 900" preserveAspectRatio="none">
           <defs>
-            <linearGradient id="frame-grad" x1="0" y1="0" x2="1" y2="1">
-              <stop offset="0" stop-color="#0d2228" />
-              <stop offset="0.48" stop-color="#17333a" />
-              <stop offset="1" stop-color="#050e11" />
+            <linearGradient id="canopy-glass" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stop-color="#9bdfe0" stop-opacity="0.07" />
+              <stop offset="0.35" stop-color="#9bdfe0" stop-opacity="0" />
             </linearGradient>
-            <linearGradient id="dash-grad" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0" stop-color="#0b1c21" stop-opacity="0.96" />
-              <stop offset="1" stop-color="#010507" />
-            </linearGradient>
-            <linearGradient id="glass-tint" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0" stop-color="#7de7e0" stop-opacity="0.06" />
-              <stop offset="0.5" stop-color="#7de7e0" stop-opacity="0" />
+            <linearGradient id="canopy-edge" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0" stop-color="#e8fbfa" stop-opacity="0.34" />
+              <stop offset="0.5" stop-color="#a5dfe0" stop-opacity="0.14" />
+              <stop offset="1" stop-color="#e8fbfa" stop-opacity="0.28" />
             </linearGradient>
           </defs>
-          <path d="M0 0 H1600 V22 Q1250 108 800 94 Q350 108 0 22 Z" fill="url(#frame-grad)" />
-          <path d="M0 22 Q350 108 800 94 Q1250 108 1600 22" fill="none" stroke="#66e8d7" stroke-opacity="0.22" stroke-width="2" />
-          <path d="M0 14 L96 54 L254 290 L196 496 L0 636 Z" fill="url(#frame-grad)" />
-          <path d="M1600 14 L1504 54 L1346 290 L1404 496 L1600 636 Z" fill="url(#frame-grad)" />
-          <path d="M96 54 L254 290 L196 496 L0 636" fill="none" stroke="#5fe7d6" stroke-opacity="0.18" stroke-width="2" />
-          <path d="M1504 54 L1346 290 L1404 496 L1600 636" fill="none" stroke="#5fe7d6" stroke-opacity="0.18" stroke-width="2" />
-          <path d="M0 700 Q260 662 520 708 Q610 674 760 704 Q950 664 1080 704 Q1360 664 1600 700 L1600 900 H0 Z" fill="url(#dash-grad)" />
-          <path d="M0 700 Q260 662 520 708 Q610 674 760 704 Q950 664 1080 704 Q1360 664 1600 700" fill="none" stroke="#66e8d7" stroke-opacity="0.16" stroke-width="2" />
-          <path d="M0 0 H1600 V260 Q1040 310 800 276 Q560 310 0 260 Z" fill="url(#glass-tint)" />
-          <g opacity="0.62">
-            <rect x="388" y="772" width="166" height="76" rx="8" fill="#05171d" stroke="#67efdc" stroke-opacity="0.24" />
-            <rect x="408" y="790" width="70" height="6" fill="#67efdc" opacity="0.28" />
-            <rect x="408" y="808" width="110" height="4" fill="#67efdc" opacity="0.14" />
-            <rect x="408" y="824" width="86" height="4" fill="#f7b666" opacity="0.2" />
-            <circle cx="692" cy="820" r="48" fill="#041319" stroke="#67efdc" stroke-opacity="0.22" />
-            <circle cx="692" cy="820" r="27" fill="none" stroke="#67efdc" stroke-opacity="0.16" />
-            <path d="M692 774 V812" stroke="#67efdc" stroke-opacity="0.3" stroke-width="2" />
-            <circle cx="906" cy="820" r="48" fill="#041319" stroke="#67efdc" stroke-opacity="0.22" />
-            <circle cx="906" cy="820" r="27" fill="none" stroke="#67efdc" stroke-opacity="0.16" />
-            <path d="M906 774 V812" stroke="#f7b666" stroke-opacity="0.3" stroke-width="2" />
-            <rect x="1048" y="772" width="166" height="76" rx="8" fill="#05171d" stroke="#67efdc" stroke-opacity="0.24" />
-            <rect x="1068" y="790" width="70" height="6" fill="#67efdc" opacity="0.28" />
-            <rect x="1068" y="808" width="110" height="4" fill="#67efdc" opacity="0.14" />
-            <rect x="1068" y="824" width="86" height="4" fill="#f7b666" opacity="0.2" />
-            <path d="M330 860 H1270" stroke="#67efdc" stroke-opacity="0.08" stroke-width="2" />
-          </g>
+          <path d="M0 0 H1600 V22 Q1240 86 800 76 Q360 86 0 22 Z" fill="url(#canopy-glass)" />
+          <path d="M0 22 Q360 86 800 76 Q1240 86 1600 22" fill="none" stroke="url(#canopy-edge)" stroke-width="2" />
+          <path d="M0 0 L58 24 L128 262 L0 470" fill="none" stroke="url(#canopy-edge)" stroke-width="1.5" />
+          <path d="M1600 0 L1542 24 L1472 262 L1600 470" fill="none" stroke="url(#canopy-edge)" stroke-width="1.5" />
         </svg>
       </div>
       <canvas id="hud" aria-hidden="true"></canvas>
@@ -77,7 +51,7 @@
                 <small>AIR MANEUVER LAB</small>
               </div>
             </div>
-            <div class="tag">UNOFFICIAL SIM <i></i> V1.0.4 <a class="tag-link" href="./announcement/index.html">公告</a><span class="tag-sep">·</span><a class="tag-link" href="./lab.html">模型测试</a></div>
+            <div class="tag">UNOFFICIAL SIM <i></i> V1.0.5 <a class="tag-link" href="./announcement/index.html">公告</a><span class="tag-sep">·</span><a class="tag-link" href="./lab.html">模型测试</a></div>
           </header>
 
           <div class="menu-main">
@@ -154,17 +128,15 @@
 
           <footer class="menu-footer">
             <div class="controls-strip">
-              <span><kbd>↑↓←→</kbd> 俯仰滚转</span>
-              <span><kbd>A</kbd><kbd>D</kbd> 滚转</span>
-              <span><kbd>Q</kbd><kbd>E</kbd> 偏航</span>
               <span><kbd>W</kbd><kbd>S</kbd> 油门</span>
-              <span><kbd>Shift</kbd> 加力 5s</span>
-              <span><kbd>F</kbd> 悬停</span>
+              <span><kbd>A</kbd><kbd>D</kbd> 滚转 · <kbd>Q</kbd><kbd>E</kbd> 偏航</span>
+              <span><kbd>Space</kbd> 加力 · <kbd>Shift</kbd> 最大</span>
+              <span><kbd>Z</kbd> 悬停</span>
+              <span><kbd>Ctrl</kbd> 下降</span>
+              <span><kbd>C</kbd> 舱内</span>
               <span><kbd>V</kbd> 坐标轴</span>
               <span><kbd>1</kbd>–<kbd>7</kbd> 机动</span>
-              <span><kbd>Space</kbd> 机炮</span>
-              <span><kbd>R</kbd> 导弹</span>
-              <span><kbd>X</kbd> 热诱弹</span>
+              <span><kbd>左键</kbd> 机炮</span>
               <span><kbd>Esc</kbd> 暂停</span>
             </div>
             <div class="menu-meta">
@@ -238,10 +210,11 @@
           </aside>
 
           <div class="controls-hint">
-            <span><kbd>F</kbd> 悬停</span>
+            <span><kbd>Z</kbd> 悬停</span>
+            <span><kbd>Ctrl</kbd> 下降</span>
             <span><kbd>V</kbd> 坐标轴</span>
             <span><kbd>1–7</kbd> 机动</span>
-            <span><kbd>C</kbd> 视角</span>
+            <span><kbd>C</kbd> 舱内</span>
             <span><kbd>T</kbd> 目标</span>
             <span><kbd>H</kbd> 操作说明</span>
             <span><kbd>Esc</kbd> 暂停</span>
@@ -270,21 +243,21 @@
                 <p><kbd>←</kbd><kbd>→</kbd><kbd>A</kbd><kbd>D</kbd><span>左右滚转</span></p>
                 <p><kbd>Q</kbd><kbd>E</kbd><span>左右偏航</span></p>
                 <p><kbd>W</kbd><kbd>S</kbd><span>加 / 减油门</span></p>
-                <p><kbd>Shift</kbd><span>5 秒加力（松开后回充）</span></p>
+                <p><kbd>Space</kbd><kbd>Shift</kbd><span>加力 / 最大加力（5 秒燃料）</span></p>
                 <p><kbd>鼠标</kbd><span>俯仰 / 滚转（需锁定）</span></p>
               </div>
               <div class="control-group">
                 <h3>战斗</h3>
-                <p><kbd>Space</kbd><kbd>左键</kbd><span>30mm 机炮</span></p>
+                <p><kbd>左键</kbd><span>30mm 机炮</span></p>
                 <p><kbd>R</kbd><kbd>右键</kbd><span>发射空空导弹（需锁定）</span></p>
                 <p><kbd>G</kbd><span>火箭弹（CCIP 落点）</span></p>
                 <p><kbd>X</kbd><span>热诱弹</span></p>
                 <p><kbd>T</kbd><span>切换空中目标</span></p>
-                <p><kbd>C</kbd><span>追尾 / 座舱视角</span></p>
+                <p><kbd>C</kbd><span>追尾 / 舱内视角</span></p>
               </div>
               <div class="control-group wide">
                 <h3>辅助与特技机动</h3>
-                <p><kbd>F</kbd><span>悬停模式：速度制动，W/S 升降，Q/E 转向，再按恢复飞行</span></p>
+                <p><kbd>Z</kbd><span>悬停模式：速度制动，W/S 升降，Ctrl 下降，Q/E 转向，再按恢复飞行</span></p>
                 <p><kbd>V</kbd><span>显示 / 隐藏机体坐标轴</span></p>
                 <p class="maneuver-list"><kbd>1</kbd><kbd>2</kbd><kbd>3</kbd><kbd>4</kbd><kbd>5</kbd><kbd>6</kbd><kbd>7</kbd><span>筋斗 / 因麦曼 / 破S / 横滚 / 急转规避 / 高悠悠 / 低悠悠</span></p>
                 <p><kbd>0</kbd><span>取消自动特技机动</span></p>
@@ -295,7 +268,7 @@
               <button id="btn-restart" class="btn ghost compact" type="button"><span class="btn-title">重新出击</span></button>
               <button id="btn-quit" class="btn ghost compact" type="button"><span class="btn-title">返回主菜单</span></button>
             </div>
-            <div class="dialog-note">训练提示：加力燃料 5 秒，耗尽后需先松开 Shift 再等待回充；自动特技机动需要足够的离地高度（破S 至少 1000 米），低空请谨慎使用。</div>
+            <div class="dialog-note">训练提示：Space 为加力、Shift 为最大加力，共享 5 秒燃料，耗尽后需先松开再等待回充；自动特技机动需要足够的离地高度（破S 至少 1000 米），低空请谨慎使用。</div>
           </div>
         </section>
 

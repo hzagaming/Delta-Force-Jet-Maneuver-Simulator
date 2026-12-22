@@ -36,6 +36,7 @@ export const FLIGHT = {
   throttleRate: 0.55,
   dryThrust: 55,
   abThrust: 34,
+  maxAbMult: 1.25,
   abMinThrottle: 0.45,
   dragBase: 2.0,
   dragK: 0.00075,

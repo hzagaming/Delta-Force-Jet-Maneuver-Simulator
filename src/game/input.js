@@ -2,8 +2,9 @@ import { clamp } from './math.js';
 
 const BLOCKED_KEYS = new Set([
   'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space',
-  'KeyW', 'KeyA', 'KeyS', 'KeyD', 'KeyQ', 'KeyE', 'KeyF', 'KeyV',
-  'KeyR', 'KeyG', 'KeyX', 'KeyT', 'KeyC', 'KeyH', 'KeyM',
+  'KeyW', 'KeyA', 'KeyS', 'KeyD', 'KeyQ', 'KeyE', 'KeyV',
+  'KeyR', 'KeyG', 'KeyX', 'KeyT', 'KeyC', 'KeyH', 'KeyM', 'KeyZ',
+  'ControlLeft', 'ControlRight',
   'Digit0', 'Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5', 'Digit6', 'Digit7',
   'ShiftLeft', 'ShiftRight',
 ]);
@@ -91,11 +92,11 @@ export class Input {
   }
 
   mouseDown(button = 0) {
-    return this.mouseLocked && this.mouseButtons.has(button);
+    return (this.mouseLocked || !this.mouseFlight) && this.mouseButtons.has(button);
   }
 
   mouseWasPressed(button = 0) {
-    return this.mouseLocked && this.mousePressed.has(button);
+    return (this.mouseLocked || !this.mouseFlight) && this.mousePressed.has(button);
   }
 
   requestPointerLock() {
@@ -128,12 +129,15 @@ export class Input {
       this.mouseStickY *= decay;
     }
 
+    const maxAfterburner = this.isDown('ShiftLeft') || this.isDown('ShiftRight');
     return {
       pitch: clamp(pitchKeys + mousePitch, -1, 1),
       roll: clamp(rollKeys + mouseRoll, -1, 1),
       yaw: clamp(yawKeys, -1, 1),
       throttle,
-      afterburner: this.isDown('ShiftLeft') || this.isDown('ShiftRight'),
+      afterburner: maxAfterburner || this.isDown('Space'),
+      maxAfterburner,
+      descend: this.isDown('ControlLeft') || this.isDown('ControlRight'),
       rawPitchKeys: pitchKeys,
     };
   }

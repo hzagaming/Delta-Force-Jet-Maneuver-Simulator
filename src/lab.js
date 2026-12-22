@@ -154,7 +154,9 @@ function mountModel(key) {
 
   const parts = createJetModel(model.options);
   const flames = parts.afterburners.map((flame) => flame.group);
+  const stores = [...(parts.missiles || []), ...(parts.rocketPods || [])];
   for (const flame of flames) flame.removeFromParent();
+  for (const store of stores) store.removeFromParent();
   if (parts.axes) parts.axes.removeFromParent();
 
   const box = new THREE.Box3().setFromObject(parts.group);
@@ -166,6 +168,7 @@ function mountModel(key) {
     parts.group.add(parts.axes);
     parts.axes.visible = axesOn;
   }
+  for (const store of stores) parts.group.add(store);
   for (const flame of flames) parts.group.add(flame);
 
   display.add(parts.group);

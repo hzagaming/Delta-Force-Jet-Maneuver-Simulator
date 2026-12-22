@@ -18,7 +18,7 @@
   and was not extracted from the game client. It is provided under the project's
   MIT license. Material names and intended usage are documented in
   `src/assets/README.md`. Runtime overlays add the 30mm cannon, rocket pods,
-  pilot/canopy details, canopy bows, wing markings, wing control-surface seams,
+  pilot/canopy details, one-piece bubble canopy, wing markings, wing control-surface seams,
   pitot, nozzle petals, and afterburner glow.
 
 The project is a non-commercial, unofficial fan-made training simulation and is not
