@@ -6,7 +6,7 @@ import './lab.css';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { createJetModel, animateJetModel, disposeModel } from './game/models.js';
-import { makeEnvironmentTexture } from './game/world.js';
+import { createWorld } from './game/world.js';
 
 const MODELS = {
   f45a_rocket: {
@@ -45,14 +45,15 @@ let renderer;
 let scene;
 let camera;
 let controls;
+let world;
 let current = null;
 let currentKey = 'f45a_rocket';
 let axesOn = false;
 let burnerOn = true;
 let currentSize = new THREE.Vector3(16, 4, 16);
 
-const floorGroup = new THREE.Group();
 const display = new THREE.Group();
+const focus = new THREE.Vector3(1500, 1120, 2100);
 
 function showError(error) {
   loading.classList.remove('hidden');
@@ -70,22 +71,21 @@ function buildRenderer() {
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   renderer.setClearColor(0x000000, 0);
 
-  scene = new THREE.Scene();
-  scene.environment = makeEnvironmentTexture();
-  scene.environmentIntensity = 0.85;
+  world = createWorld(renderer);
+  scene = world.scene;
 
-  camera = new THREE.PerspectiveCamera(38, 1, 0.1, 220);
+  camera = new THREE.PerspectiveCamera(38, 1, 1, 42000);
   controls = new OrbitControls(camera, canvas);
   controls.enableDamping = false;
   controls.screenSpacePanning = true;
   controls.minDistance = 5;
   controls.maxDistance = 80;
   controls.maxPolarAngle = Math.PI * 0.495;
-  controls.target.set(0, 0, 0);
+  controls.target.copy(focus);
 
-  scene.add(new THREE.HemisphereLight(0xbdd6ff, 0x1e2626, 0.55));
-  const key = new THREE.DirectionalLight(0xfff0cf, 2.5);
-  key.position.set(15, 22, -18);
+  const key = new THREE.DirectionalLight(0xfff0cf, 2.1);
+  key.position.copy(focus).add(new THREE.Vector3(15, 22, -18));
+  key.target.position.copy(focus);
   key.castShadow = true;
   key.shadow.mapSize.set(2048, 2048);
   key.shadow.camera.near = 1;
@@ -95,25 +95,11 @@ function buildRenderer() {
   key.shadow.camera.top = 22;
   key.shadow.camera.bottom = -22;
   key.shadow.bias = -0.0002;
-  scene.add(key);
-  const rim = new THREE.DirectionalLight(0x8eb6e4, 1.3);
-  rim.position.set(-16, 9, 18);
-  scene.add(rim);
-
-  const shadowPlane = new THREE.Mesh(
-    new THREE.PlaneGeometry(90, 90),
-    new THREE.ShadowMaterial({ color: 0x000000, opacity: 0.38 }),
-  );
-  shadowPlane.rotation.x = -Math.PI / 2;
-  shadowPlane.receiveShadow = true;
-  floorGroup.add(shadowPlane);
-  const grid = new THREE.GridHelper(90, 45, 0x3d545a, 0x19272b);
-  grid.position.y = 0.015;
-  grid.material.transparent = true;
-  grid.material.opacity = 0.38;
-  grid.material.depthWrite = false;
-  floorGroup.add(grid);
-  scene.add(floorGroup);
+  scene.add(key, key.target);
+  const rim = new THREE.DirectionalLight(0x8eb6e4, 1.1);
+  rim.position.copy(focus).add(new THREE.Vector3(-16, 9, 18));
+  rim.target.position.copy(focus);
+  scene.add(rim, rim.target);
   scene.add(display);
 }
 
@@ -126,7 +112,7 @@ function viewDistance() {
 function setView(kind) {
   const distance = viewDistance();
   const directions = {
-    reset: [0.72, 0.42, -0.85],
+    reset: [0.72, 0.28, -0.85],
     front: [0.12, 0.2, -1],
     rear: [0.08, 0.24, 1],
     side: [1, 0.26, 0.04],
@@ -171,10 +157,12 @@ function mountModel(key) {
   for (const store of stores) parts.group.add(store);
   for (const flame of flames) parts.group.add(flame);
 
+  if (parts.axes) {
+    parts.axes.position.copy(center);
+  }
   display.add(parts.group);
-  display.position.set(-center.x, -center.y, -center.z);
+  display.position.copy(focus).sub(center);
   current = parts;
-  floorGroup.position.y = -currentSize.y / 2 - 1.1;
 
   info.textContent = model.info;
   for (const button of modelOptions.querySelectorAll('button')) {
@@ -218,8 +206,12 @@ function resize() {
 }
 
 function startLoop() {
+  let last = performance.now();
   renderer.setAnimationLoop((now) => {
+    const dt = Math.min((now - last) / 1000, 0.05);
+    last = now;
     controls.update();
+    world.update(dt, focus);
     if (current) {
       animateJetModel(current, {
         throttle: 0.78,

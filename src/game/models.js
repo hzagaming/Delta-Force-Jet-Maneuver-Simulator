@@ -145,18 +145,42 @@ function addF45ARocketPod(group, side, materials) {
   return pod;
 }
 
-function addF45ADetails(group, config, materials, rocketPods, palette, variant) {
+function addPilotFigure(group, materials, { y = 0.34, z = -3.02, scale = 1 } = {}) {
   const pilot = new THREE.Group();
+  pilot.position.set(0, y, z);
+  pilot.scale.setScalar(scale);
+
   const helmet = new THREE.Mesh(new THREE.SphereGeometry(0.17, 14, 12), materials.wing);
-  helmet.position.set(0, 0.34, -3.02);
   const visor = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.09, 0.07), materials.dark);
-  visor.position.set(0, 0.35, -3.17);
+  visor.position.set(0, 0.01, -0.15);
+  const mask = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.08, 0.08), materials.dark);
+  mask.position.set(0, -0.07, -0.15);
+  const hose = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.016, 0.16, 6), materials.dark);
+  hose.position.set(0.07, -0.16, -0.08);
+  hose.rotation.z = -0.55;
   const torso = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.19, 0.2), materials.dark);
-  torso.position.set(0, 0.06, -2.8);
+  torso.position.set(0, -0.28, 0.22);
   const headrest = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.34, 0.1), materials.dark);
-  headrest.position.set(0, 0.24, -2.6);
-  pilot.add(helmet, visor, torso, headrest);
+  headrest.position.set(0, -0.1, 0.42);
+  const seatBack = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.56, 0.12), materials.dark);
+  seatBack.position.set(0, -0.17, 0.5);
+  pilot.add(helmet, visor, mask, hose, torso, headrest, seatBack);
+
+  for (const side of [-1, 1]) {
+    const strap = new THREE.Mesh(new THREE.BoxGeometry(0.035, 0.19, 0.02), materials.wing);
+    strap.position.set(side * 0.1, -0.24, 0.11);
+    strap.rotation.z = side * 0.13;
+    const buckle = new THREE.Mesh(new THREE.BoxGeometry(0.045, 0.045, 0.025), materials.accent);
+    buckle.position.set(side * 0.12, -0.16, 0.1);
+    pilot.add(strap, buckle);
+  }
+
   group.add(pilot);
+  return pilot;
+}
+
+function addF45ADetails(group, config, materials, rocketPods, palette, variant) {
+  addPilotFigure(group, materials, { y: 0.34, z: -3.02 });
 
   const markingColor = variant === 'showcase' ? palette.dark : palette.accent;
   const markingTexture = makeLabelTexture('F-45A', markingColor);
@@ -184,6 +208,30 @@ function addF45ADetails(group, config, materials, rocketPods, palette, variant) 
     seam.position.set(side * 3.3, -0.851, 4.547);
     seam.rotation.y = side * -0.1514;
     group.add(seam);
+    const panelSeam = new THREE.Mesh(new THREE.BoxGeometry(4.1, 0.012, 0.03), materials.dark);
+    panelSeam.position.set(side * 3.05, -0.847, 3.5);
+    panelSeam.rotation.y = side * -0.1514;
+    group.add(panelSeam);
+
+    const panel = new THREE.Group();
+    panel.position.set(side * 3.75, -0.843, 1.15);
+    panel.rotation.y = side * -0.1514;
+    for (const [dx, dz, w, d] of [
+      [0, -0.17, 0.56, 0.02],
+      [0, 0.17, 0.56, 0.02],
+      [-0.28, 0, 0.02, 0.34],
+      [0.28, 0, 0.02, 0.34],
+    ]) {
+      const line = new THREE.Mesh(new THREE.BoxGeometry(w, 0.009, d), materials.dark);
+      line.position.set(dx, 0, dz);
+      panel.add(line);
+    }
+    group.add(panel);
+
+    const port = new THREE.Mesh(new THREE.TorusGeometry(0.13, 0.008, 5, 18), materials.dark);
+    port.rotation.x = Math.PI / 2;
+    port.position.set(side * 2.55, -0.843, 2.15);
+    group.add(port);
   }
 
   const pitot = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 0.65, 6), materials.dark);
@@ -635,6 +683,7 @@ function createGlbJetModel({ variant, showMissiles, airframeKey, rocketPods = 0 
   const details = airframeKey === 'f45a'
     ? addF45ADetails(group, config, materials, rocketPods, palette, variant)
     : { gunMuzzle: null, rocketPods: [] };
+  if (airframeKey === 'df07') addPilotFigure(group, materials, { y: 0.3, z: -4.95, scale: 1.15 });
 
   const afterburners = addGlbAfterburners(group, config, materials);
   addGlbNavLights(group, config, materials);
@@ -648,6 +697,15 @@ function createGlbJetModel({ variant, showMissiles, airframeKey, rocketPods = 0 
       missile.position.set(...mount);
       group.add(missile);
       missiles.push(missile);
+      if (airframeKey === 'df07') {
+        const pylon = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.7, 0.9), materials.dark);
+        pylon.position.set(mount[0], mount[1] + 0.49, mount[2]);
+        pylon.castShadow = true;
+        const rail = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.06, 1.85), materials.dark);
+        rail.position.set(mount[0], mount[1] + 0.19, mount[2]);
+        rail.castShadow = true;
+        group.add(pylon, rail);
+      }
     }
   }
 
@@ -688,7 +746,7 @@ function makeAxisLabelTexture(text, color) {
 
 function createAxesGroup(length = 26) {
   const group = new THREE.Group();
-  group.name = 'body-axes';
+  group.name = 'world-axes';
   group.visible = false;
   const axes = [
     { dir: new THREE.Vector3(1, 0, 0), color: 0xff5f5f, label: 'X' },

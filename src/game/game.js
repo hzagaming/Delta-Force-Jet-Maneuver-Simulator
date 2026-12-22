@@ -199,7 +199,7 @@ export class Game {
   toggleAxes() {
     this.setAxesVisible(!this.settings.axes);
     if (this.state === 'playing' || this.state === 'dead') {
-      this.ui.radio(this.settings.axes ? '3D 坐标轴：开启（X 红 · Y 绿 · Z 蓝）' : '3D 坐标轴：关闭');
+      this.ui.radio(this.settings.axes ? '世界坐标轴：开启（X 红 · Y 绿 · Z 蓝）' : '世界坐标轴：关闭');
     }
   }
 
@@ -380,6 +380,7 @@ export class Game {
     _showcaseDummy.rotateZ(-0.3);
     this.showcase.group.quaternion.copy(_showcaseDummy.quaternion);
     this.showcase.forward.copy(_showcaseTangent);
+    if (this.showcaseParts.axes) this.showcaseParts.axes.quaternion.copy(this.showcaseGroup.quaternion).invert();
     animateJetModel(this.showcaseParts, {
       throttle: 0.86,
       afterburner: true,

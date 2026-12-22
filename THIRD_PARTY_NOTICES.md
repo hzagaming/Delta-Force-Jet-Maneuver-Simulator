@@ -4,7 +4,7 @@
   Source: https://poly.pizza/m/6fyLMORhgGK
   License: https://creativecommons.org/licenses/by/3.0/
   Modified for this project: scaled; runtime PBR materials and liveries; added
-  afterburner effects, navigation lights, and underwing missile visuals.
+  afterburner effects, navigation lights, underwing missile visuals, missile pylons, and a pilot.
 - **three.js** — MIT License. Copyright © 2010-2026 three.js authors.
   https://github.com/mrdoob/three.js
 - **Rajdhani** — SIL Open Font License 1.1. Copyright © 2014 The Rajdhani Project Authors.
@@ -18,8 +18,8 @@
   and was not extracted from the game client. It is provided under the project's
   MIT license. Material names and intended usage are documented in
   `src/assets/README.md`. Runtime overlays add the 30mm cannon, rocket pods,
-  pilot/canopy details, one-piece bubble canopy, wing markings, wing control-surface seams,
-  pitot, nozzle petals, and afterburner glow.
+  a detailed pilot with mask/harness/seat, one-piece bubble canopy, wing markings, wing
+  control-surface seams and access-panel outlines, pitot, nozzle petals, and afterburner glow.
 
 The project is a non-commercial, unofficial fan-made training simulation and is not
 affiliated with or endorsed by Tencent, Team Jade, or the Delta Force franchise.

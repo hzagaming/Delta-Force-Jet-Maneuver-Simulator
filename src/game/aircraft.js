@@ -480,6 +480,7 @@ export class PlayerAircraft {
       pitch: this.smoothed.pitch,
       roll: this.smoothed.roll,
     }, this.time);
+    if (this.parts.axes) this.parts.axes.quaternion.copy(this.quaternion).invert();
   }
 
   takeDamage(amount) {

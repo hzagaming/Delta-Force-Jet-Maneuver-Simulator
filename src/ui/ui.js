@@ -117,7 +117,7 @@ export class UI {
     const axesButton = this.dom['btn-axes'];
     if (axesButton) {
       axesButton.setAttribute('aria-pressed', String(this.game.settings.axes));
-      axesButton.setAttribute('aria-label', this.game.settings.axes ? '隐藏 3D 坐标轴' : '显示 3D 坐标轴');
+      axesButton.setAttribute('aria-label', this.game.settings.axes ? '隐藏世界坐标轴' : '显示世界坐标轴');
     }
     document.querySelectorAll('#quality-control button').forEach((button) => {
       button.classList.toggle('active', button.dataset.quality === this.game.settings.quality);
