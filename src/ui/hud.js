@@ -62,7 +62,7 @@ export class HUD {
     const ctx = this.ctx;
     const w = this.width;
     const h = this.height;
-    const s = clamp(h / 900, 0.7, 1.25);
+    const s = clamp(h / 900, 0.7, 1.25) * clamp(game.settings.uiScale ?? 1, 0.7, 1.3);
     this.s = s;
     this.time = performance.now() / 1000;
     const cx = w / 2;
@@ -666,6 +666,32 @@ export class HUD {
     ctx.arc(cx, cy, 1.5 * s, 0, TAU);
     ctx.fill();
 
+    const aiming = Boolean(this._game?.input?.aiming);
+    const assist = this._game?.weapons?.getAimAssistInfo?.(player.position);
+    if (aiming) {
+      ctx.save();
+      ctx.strokeStyle = 'rgba(233,251,255,.32)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.arc(cx, cy, 21 * s, 0, TAU);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(cx - 30 * s, cy);
+      ctx.lineTo(cx - 24 * s, cy);
+      ctx.moveTo(cx + 24 * s, cy);
+      ctx.lineTo(cx + 30 * s, cy);
+      ctx.moveTo(cx, cy - 30 * s);
+      ctx.lineTo(cx, cy - 24 * s);
+      ctx.moveTo(cx, cy + 24 * s);
+      ctx.lineTo(cx, cy + 30 * s);
+      ctx.stroke();
+      ctx.restore();
+      this._drawReticleTag(ctx, 'AIM', cx, cy + 46 * s, s, 'rgba(233,251,255,.95)');
+    }
+    if (assist) {
+      this._drawReticleTag(ctx, `ASSIST ${Math.round(assist.strength * 100)}%`, cx, cy - 41 * s, s, C.amber);
+    }
+
     if (player.hitMarker > 0) {
       const age = clamp(player.hitMarker / 0.14, 0, 1);
       ctx.globalAlpha = age;
@@ -698,6 +724,22 @@ export class HUD {
       ctx.lineTo(cx + r - 8 * s, cy + r - 8 * s);
       ctx.stroke();
     }
+    ctx.restore();
+  }
+
+  _drawReticleTag(ctx, text, cx, y, s, color) {
+    ctx.save();
+    ctx.font = font(9 * s, 600);
+    const width = ctx.measureText(text).width + 14 * s;
+    ctx.fillStyle = 'rgba(2, 12, 17, 0.64)';
+    ctx.fillRect(cx - width / 2, y - 9 * s, width, 18 * s);
+    ctx.strokeStyle = 'rgba(134, 227, 222, 0.22)';
+    ctx.lineWidth = 1;
+    ctx.strokeRect(cx - width / 2, y - 9 * s, width, 18 * s);
+    ctx.fillStyle = color;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(text, cx, y + 0.5 * s);
     ctx.restore();
   }
 

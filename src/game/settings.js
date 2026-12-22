@@ -88,6 +88,9 @@ export const SETTING_DEFS = [
   { key: 'mouseSensitivity', tab: 'controls', group: '鼠标与输入', type: 'range', label: '鼠标灵敏度', hint: '鼠标俯仰 / 滚转输入倍率', min: 0.4, max: 2.5, step: 0.05, default: 1, unit: '×' },
   { key: 'invertMouseY', tab: 'controls', group: '鼠标与输入', type: 'toggle', label: '反转俯仰', hint: '鼠标上移时压低机头', default: false },
   { key: 'godLookSensitivity', tab: 'controls', group: '鼠标与输入', type: 'range', label: '自由视角灵敏度', hint: '上帝模式右键拖动镜头的旋转倍率', min: 0.4, max: 2.5, step: 0.05, default: 1, unit: '×' },
+  { key: 'aimZoom', tab: 'controls', group: '瞄准', type: 'range', label: '精瞄缩放', hint: '按住 Alt 精瞄时的视野缩放倍率', min: 0.4, max: 0.9, step: 0.05, default: 0.65, unit: '×' },
+  { key: 'aimSensitivity', tab: 'controls', group: '瞄准', type: 'range', label: '精瞄灵敏度', hint: '按住 Alt 精瞄时的鼠标灵敏度倍率', min: 0.2, max: 1, step: 0.05, default: 0.45, unit: '×' },
+  { key: 'aimAssist', tab: 'controls', group: '瞄准', type: 'range', label: '机炮瞄准辅助', hint: '目标靠近准星时修正机炮方向，0 关闭', min: 0, max: 100, step: 5, default: 35, unit: '%' },
   { key: 'axes', tab: 'controls', group: '辅助显示', type: 'toggle', label: '世界坐标轴', hint: '显示 X 红 / Y 绿 / Z 蓝世界坐标轴（V）', default: false },
 
   { key: 'thrustScale', tab: 'flight', group: '动力', type: 'range', label: '干推力倍率', hint: '发动机不加力时的推力', min: 0.7, max: 1.5, step: 0.05, default: 1, unit: '×' },
@@ -137,6 +140,7 @@ export const SETTING_DEFS = [
   { key: 'trailWidth', tab: 'world', group: '上帝模式外观', type: 'range', label: '轨迹线宽', hint: '上帝模式蓝 / 红轨迹的线宽', min: 1.5, max: 5, step: 0.1, default: 3, unit: 'px' },
   { key: 'trailLength', tab: 'world', group: '上帝模式外观', type: 'range', label: '轨迹长度', hint: '上帝模式轨迹保留的最大采样点', min: 80, max: 320, step: 10, default: 220, unit: '点' },
 
+  { key: 'uiScale', tab: 'visual', group: '界面', type: 'range', label: '界面缩放', hint: '菜单、HUD、弹窗与准星整体缩放，不影响 3D 场景', min: 0.7, max: 1.3, step: 0.05, default: 1, unit: '×' },
   { key: 'quality', tab: 'visual', group: '画质', type: 'quality', label: '渲染画质', hint: '帧率不足时降低画质', default: 'high', options: [{ value: 'high', label: '高' }, { value: 'medium', label: '中' }, { value: 'low', label: '低' }] },
   { key: 'resolutionScale', tab: 'visual', group: '画质', type: 'range', label: '渲染分辨率', hint: '在画质基础上继续缩放渲染分辨率', min: 0.6, max: 1.3, step: 0.05, default: 1, unit: '×' },
   { key: 'shadows', tab: 'visual', group: '画质', type: 'toggle', label: '动态阴影', hint: '关闭可提升帧率', default: true },

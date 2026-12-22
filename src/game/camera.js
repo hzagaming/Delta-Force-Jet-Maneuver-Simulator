@@ -25,6 +25,7 @@ export class CameraController {
     this.godYaw = 0;
     this.godPitch = 0;
     this.godFreeLook = false;
+    this.aiming = false;
     this.godSide = new THREE.Vector3(1, 0, 0);
     this._godSideReady = false;
     this._snapNext = true;
@@ -36,6 +37,7 @@ export class CameraController {
       cameraShake: 1,
       godSway: 1,
       godLookSensitivity: 1,
+      aimZoom: 0.65,
     };
   }
 
@@ -63,7 +65,8 @@ export class CameraController {
     this._computeTarget(player, true);
     this.camera.position.copy(_desiredPos);
     this.camera.quaternion.copy(_targetQuat);
-    this.camera.fov = this.mode === 'chase' ? this.tuning.chaseFov : this.tuning.cockpitFov;
+    const baseFov = this.mode === 'chase' ? this.tuning.chaseFov : this.tuning.cockpitFov;
+    this.camera.fov = baseFov * (this.aiming ? this.tuning.aimZoom : 1);
     this.camera.updateProjectionMatrix();
   }
 
@@ -182,10 +185,11 @@ export class CameraController {
     }
 
     const speedFrac = clamp((player.speed - 80) / (430 - 80), 0, 1);
-    const fovTarget = this.mode === 'cockpit'
+    const baseFov = this.mode === 'cockpit'
       ? this.tuning.cockpitFov + speedFrac * 7
       : this.tuning.chaseFov + speedFrac * 13 + (player.afterburner ? 4 : 0);
-    this.camera.fov = damp(this.camera.fov, fovTarget, 3.2, dt);
+    const fovTarget = baseFov * (this.aiming ? this.tuning.aimZoom : 1);
+    this.camera.fov = damp(this.camera.fov, fovTarget, 4.5, dt);
     this.camera.updateProjectionMatrix();
 
     // Gentle engine/afterburner shake plus weapon recoil.

@@ -4,7 +4,7 @@ const BLOCKED_KEYS = new Set([
   'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space',
   'KeyW', 'KeyA', 'KeyS', 'KeyD', 'KeyQ', 'KeyE', 'KeyV',
   'KeyR', 'KeyG', 'KeyX', 'KeyT', 'KeyC', 'KeyH', 'KeyM', 'KeyZ', 'KeyB',
-  'ControlLeft', 'ControlRight',
+  'ControlLeft', 'ControlRight', 'AltLeft', 'AltRight',
   'Digit0', 'Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5', 'Digit6', 'Digit7',
   'ShiftLeft', 'ShiftRight',
 ]);
@@ -15,6 +15,8 @@ export class Input {
     this.enabled = false;
     this.mouseFlight = true;
     this.mouseSensitivity = 1;
+    this.aimSensitivity = 1;
+    this.aiming = false;
     this.invertY = false;
     this.keys = new Set();
     this.pressed = new Set();
@@ -68,8 +70,9 @@ export class Input {
       if (!this.mouseFlight || document.pointerLockElement !== this.canvas) return;
       if (rightDown) return;
       const invert = this.invertY ? -1 : 1;
-      this.mouseStickX = clamp(this.mouseStickX + e.movementX * 0.0028 * this.mouseSensitivity, -1, 1);
-      this.mouseStickY = clamp(this.mouseStickY - e.movementY * 0.0028 * this.mouseSensitivity * invert, -1, 1);
+      const aimFactor = this.aiming ? this.aimSensitivity : 1;
+      this.mouseStickX = clamp(this.mouseStickX + e.movementX * 0.0028 * this.mouseSensitivity * aimFactor, -1, 1);
+      this.mouseStickY = clamp(this.mouseStickY - e.movementY * 0.0028 * this.mouseSensitivity * invert * aimFactor, -1, 1);
     });
 
     document.addEventListener('pointerlockchange', () => {

@@ -16,6 +16,7 @@ import { UI } from '../ui/ui.js';
 import { MANEUVERS, PLAYER, PRACTICE, ENEMY } from './constants.js';
 import { PLAYER_LOADOUTS, getPlayerLoadout } from './fleet.js';
 import { DEFAULT_SETTINGS, SETTINGS_BY_KEY, WORLD_THEMES, normalizeSettingValue, sanitizeSettings } from './settings.js';
+import { HUD_LAYOUT_KEY, sanitizeUiLayout } from './layout.js';
 
 const SETTINGS_KEY = 'df-jet-maneuver-settings-v2';
 const SHOWCASE_CENTER = new THREE.Vector3(1500, 0, 2100);
@@ -29,6 +30,7 @@ export class Game {
     this.canvas = canvas;
     this.hudCanvas = hudCanvas;
     this.settings = this._loadSettings();
+    this.uiLayout = this._loadUiLayout();
     this.state = 'loading';
     this.mode = 'combat';
     this.score = 0;
@@ -218,6 +220,28 @@ export class Game {
     }
   }
 
+  _loadUiLayout() {
+    try {
+      return sanitizeUiLayout(JSON.parse(localStorage.getItem(HUD_LAYOUT_KEY) || '{}'));
+    } catch {
+      return { positions: {} };
+    }
+  }
+
+  _saveUiLayout() {
+    try {
+      localStorage.setItem(HUD_LAYOUT_KEY, JSON.stringify(this.uiLayout));
+    } catch {
+      /* storage can be unavailable in private mode */
+    }
+  }
+
+  setUiLayout(layout) {
+    this.uiLayout = sanitizeUiLayout(layout);
+    this._saveUiLayout();
+    this.ui?._applyUiLayout?.();
+  }
+
   _flightTuning() {
     const s = this.settings;
     return {
@@ -254,6 +278,7 @@ export class Game {
       cameraShake: s.cameraShake,
       godSway: s.godSway,
       godLookSensitivity: s.godLookSensitivity,
+      aimZoom: s.aimZoom,
     };
   }
 
@@ -261,7 +286,9 @@ export class Game {
     const s = this.settings;
     this.input.mouseFlight = s.mouseFlight;
     this.input.mouseSensitivity = s.mouseSensitivity;
+    this.input.aimSensitivity = s.aimSensitivity;
     this.input.invertY = s.invertMouseY;
+    document.documentElement.style.setProperty('--ui-scale', String(s.uiScale));
     this.player?.setTuning?.(this._flightTuning());
     this.cameras?.setTuning?.(this._cameraTuning());
     this.godTrails?.setStyle?.({ width: s.trailWidth, maxPoints: s.trailLength });
@@ -426,7 +453,7 @@ export class Game {
   }
 
   _onGlobalKeyDown(event) {
-    if (event.repeat || this.ui?.settingsOpen) return;
+    if (event.repeat || this.ui?.settingsOpen || this.ui?.layoutEditing) return;
     if (event.code === 'Escape') {
       if (performance.now() - this._lastPointerUnlock < 300) return;
       if (this.state === 'playing' || this.state === 'dead' || this.state === 'paused') {
@@ -496,6 +523,10 @@ export class Game {
       const controls = autoDogfight
         ? (this.input.getFlightInput(dt, false), null)
         : this.input.getFlightInput(dt, !freeLook);
+      const aiming = !autoDogfight && this.cameras.mode !== 'god' && this.player.alive &&
+        (this.input.isDown('AltLeft') || this.input.isDown('AltRight'));
+      this.input.aiming = aiming;
+      this.cameras.aiming = aiming;
       if (this.input.wasPressed('KeyC')) {
         this.cameras.cycleMode(this.mode === 'god' ? ['god', 'chase', 'cockpit'] : ['chase', 'cockpit']);
         this.player.setCockpitView(this.cameras.mode === 'cockpit');
@@ -673,6 +704,8 @@ export class Game {
     this.weapons.autoSelectTarget();
 
     this.cameras.mode = this.mode === 'god' ? 'god' : 'chase';
+    this.cameras.aiming = false;
+    this.input.aiming = false;
     this.godFreeLook = false;
     this.cameras.setGodFreeLook(false);
     if (this.mode === 'god') this.cameras.resetGodView();
@@ -713,6 +746,8 @@ export class Game {
     if (this.state !== 'playing' && this.state !== 'dead') return;
     this._previousState = this.state;
     this.state = 'paused';
+    this.input.aiming = false;
+    this.cameras.aiming = false;
     this.input.enable(false);
     this.input.exitPointerLock();
     if (this.sound.ready) this.sound.update({ active: false });
@@ -735,6 +770,8 @@ export class Game {
   quitToMenu() {
     this.input.enable(false);
     this.input.exitPointerLock();
+    this.input.aiming = false;
+    this.cameras.aiming = false;
     this.mission.clear();
     this.weapons.reset();
     this.effects.clear();
@@ -758,6 +795,8 @@ export class Game {
 
   endMission(outcome) {
     if (this.state === 'victory' || this.state === 'defeat') return;
+    this.input.aiming = false;
+    this.cameras.aiming = false;
     this._leaveGodBackdrop();
     this.godFreeLook = false;
     this.cameras.setGodFreeLook(false);
@@ -839,6 +878,8 @@ export class Game {
     this.effects.explosion(player.position, 1.6, { ground: reason === 'crash' || reason === 'collision' });
     this.sound.explosion(1);
     this.cameras.startDeath(player.position);
+    this.input.aiming = false;
+    this.cameras.aiming = false;
     this.input.enable(false);
     this.state = 'dead';
     this.respawnTimer = PLAYER.respawnDelay;

@@ -101,6 +101,7 @@ export const GUN = {
   spread: 0.0016,
   tracerSpeed: 950,
   tracerLife: 0.38,
+  aimAssistCone: 0.045,
   enemyRate: 10,
   enemyDamage: 2.4,
   enemySpread: 0.012,

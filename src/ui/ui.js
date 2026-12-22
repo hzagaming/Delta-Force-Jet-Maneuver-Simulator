@@ -2,6 +2,8 @@ import { formatTime } from './format.js';
 import { MANEUVERS } from '../game/constants.js';
 import { PLAYER_LOADOUTS } from '../game/fleet.js';
 import { SETTINGS_TABS, SETTING_DEFS } from '../game/settings.js';
+import { clamp } from '../game/math.js';
+import { HUD_LAYOUT_COMPONENTS } from '../game/layout.js';
 
 function formatLives(lives) {
   return Number.isFinite(lives) ? `×${Math.max(0, lives)}` : '×∞';
@@ -22,6 +24,9 @@ export class UI {
     this.settingsOpen = false;
     this.settingsTab = 'controls';
     this.settingsQuery = '';
+    this.layoutEditing = false;
+    this.layoutWorking = null;
+    this._layoutDrag = null;
     this.settingSearchIndex = new Map();
     this.settingsControls = new Map();
     this.settingsTabButtons = new Map();
@@ -43,7 +48,8 @@ export class UI {
       'btn-combat', 'btn-free', 'btn-aim', 'btn-god', 'btn-resume', 'btn-restart',
       'btn-quit', 'btn-again', 'btn-result-menu', 'cockpit-layer',
       'btn-settings', 'btn-settings-close', 'btn-settings-done', 'btn-settings-reset',
-      'btn-pause-settings', 'screen-settings', 'settings-tabs', 'settings-content', 'settings-summary', 'settings-sub', 'settings-search', 'settings-empty',
+      'btn-pause-settings', 'btn-pause-layout', 'screen-settings', 'settings-tabs', 'settings-content', 'settings-summary', 'settings-sub', 'settings-search', 'settings-empty',
+      'layout-toolbar', 'btn-layout-reset', 'btn-layout-cancel', 'btn-layout-done',
       'special-status', 'special-title', 'special-sub',
       'spec-aircraft', 'spec-weapon', 'spec-enemy',
       'god-panel', 'god-friend-speed', 'god-friend-heading', 'god-friend-lock', 'god-friend-missiles',
@@ -67,9 +73,15 @@ export class UI {
     this._bindButton('btn-settings-close', () => this.closeSettings());
     this._bindButton('btn-settings-done', () => this.closeSettings());
     this._bindButton('btn-settings-reset', () => this.game.resetSettings());
+    this._bindButton('btn-pause-layout', () => this.openLayoutEditor());
+    this._bindButton('btn-layout-reset', () => this._resetLayoutEditor());
+    this._bindButton('btn-layout-cancel', () => this._closeLayoutEditor(false));
+    this._bindButton('btn-layout-done', () => this._closeLayoutEditor(true));
 
     this._buildSettings();
     this._buildTutorial();
+    this._initLayoutEditor();
+    this._applyUiLayout();
     this._updateSettingsUI();
     const search = this.dom['settings-search'];
     if (search) {
@@ -82,7 +94,14 @@ export class UI {
       if (event.target === settingsScreen) this.closeSettings();
     });
     window.addEventListener('keydown', (event) => {
-      if (event.code !== 'Escape' || !this.settingsOpen) return;
+      if (event.code !== 'Escape') return;
+      if (this.layoutEditing) {
+        event.preventDefault();
+        event.stopPropagation();
+        this._closeLayoutEditor(false);
+        return;
+      }
+      if (!this.settingsOpen) return;
       event.preventDefault();
       event.stopPropagation();
       this.closeSettings();
@@ -399,6 +418,145 @@ export class UI {
     });
   }
 
+  _applyUiLayout(layout = this.game.uiLayout) {
+    for (const def of HUD_LAYOUT_COMPONENTS) {
+      const el = document.querySelector(def.selector);
+      if (!el) continue;
+      const position = layout?.positions?.[def.id];
+      if (position) {
+        el.style.left = `${position.x * 100}%`;
+        el.style.top = `${position.y * 100}%`;
+        el.style.right = 'auto';
+        el.style.bottom = 'auto';
+        el.style.transform = 'none';
+      } else {
+        el.style.removeProperty('left');
+        el.style.removeProperty('top');
+        el.style.removeProperty('right');
+        el.style.removeProperty('bottom');
+        el.style.removeProperty('transform');
+      }
+    }
+  }
+
+  _initLayoutEditor() {
+    this.app = document.getElementById('app');
+    for (const def of HUD_LAYOUT_COMPONENTS) {
+      const el = document.querySelector(def.selector);
+      if (!el) continue;
+      el.classList.add('layout-draggable');
+      el.dataset.layoutLabel = def.label;
+      el.addEventListener('pointerdown', (event) => this._layoutPointerDown(event, def, el));
+    }
+    window.addEventListener('pointermove', (event) => this._layoutPointerMove(event));
+    window.addEventListener('pointerup', (event) => this._layoutPointerUp(event));
+    window.addEventListener('pointercancel', (event) => this._layoutPointerUp(event));
+  }
+
+  _layoutPointerDown(event, def, el) {
+    if (!this.layoutEditing || event.button !== 0) return;
+    const host = document.querySelector(def.host);
+    if (!host) return;
+    event.preventDefault();
+    event.stopPropagation();
+    const hostRect = host.getBoundingClientRect();
+    const rect = el.getBoundingClientRect();
+    if (!hostRect.width || !hostRect.height || !rect.width || !rect.height) return;
+    this.layoutWorking.positions[def.id] = {
+      x: clamp((rect.left - hostRect.left) / hostRect.width, 0, 1),
+      y: clamp((rect.top - hostRect.top) / hostRect.height, 0, 1),
+    };
+    this._applyUiLayout(this.layoutWorking);
+    this._layoutDrag = {
+      def, el, host, pointerId: event.pointerId,
+      offsetX: event.clientX - rect.left,
+      offsetY: event.clientY - rect.top,
+      width: rect.width,
+      height: rect.height,
+    };
+    el.classList.add('dragging');
+    try {
+      el.setPointerCapture(event.pointerId);
+    } catch {
+      /* pointer capture can be unavailable in synthetic events */
+    }
+  }
+
+  _layoutPointerMove(event) {
+    const drag = this._layoutDrag;
+    if (!drag || event.pointerId !== drag.pointerId) return;
+    event.preventDefault();
+    const hostRect = drag.host.getBoundingClientRect();
+    if (!hostRect.width || !hostRect.height) return;
+    const maxLeft = Math.max(0, hostRect.width - drag.width);
+    const maxTop = Math.max(0, hostRect.height - drag.height);
+    const left = clamp(event.clientX - drag.offsetX - hostRect.left, 0, maxLeft);
+    const top = clamp(event.clientY - drag.offsetY - hostRect.top, 0, maxTop);
+    this.layoutWorking.positions[drag.def.id] = {
+      x: left / hostRect.width,
+      y: top / hostRect.height,
+    };
+    drag.el.style.left = `${(left / hostRect.width) * 100}%`;
+    drag.el.style.top = `${(top / hostRect.height) * 100}%`;
+    drag.el.style.right = 'auto';
+    drag.el.style.bottom = 'auto';
+    drag.el.style.transform = 'none';
+  }
+
+  _layoutPointerUp(event) {
+    const drag = this._layoutDrag;
+    if (!drag || event.pointerId !== drag.pointerId) return;
+    drag.el.classList.remove('dragging');
+    try {
+      drag.el.releasePointerCapture(event.pointerId);
+    } catch {
+      /* ignore */
+    }
+    this._layoutDrag = null;
+  }
+
+  openLayoutEditor() {
+    if (this.layoutEditing || this.game.state !== 'paused') return;
+    this.closeSettings();
+    this.layoutEditing = true;
+    this.layoutWorking = JSON.parse(JSON.stringify(this.game.uiLayout));
+    this.hidePause();
+    const hud = this.dom['flight-hud'];
+    hud?.classList.remove('hide-mission', 'hide-weapons', 'hide-keys', 'hide-stats');
+    this._applyUiLayout(this.layoutWorking);
+    this.app?.classList.add('layout-editing');
+    this.dom['layout-toolbar']?.classList.remove('hidden');
+  }
+
+  _resetLayoutEditor() {
+    if (!this.layoutEditing) return;
+    this.layoutWorking = { positions: {} };
+    this._applyUiLayout(this.layoutWorking);
+  }
+
+  _closeLayoutEditor(save = true) {
+    if (!this.layoutEditing) return;
+    if (save) this.game.setUiLayout(this.layoutWorking);
+    else this._applyUiLayout(this.game.uiLayout);
+    this.layoutEditing = false;
+    if (this._layoutDrag) {
+      try {
+        this._layoutDrag.el.releasePointerCapture(this._layoutDrag.pointerId);
+      } catch {
+        /* ignore */
+      }
+    }
+    this._layoutDrag = null;
+    for (const def of HUD_LAYOUT_COMPONENTS) {
+      document.querySelector(def.selector)?.classList.remove('dragging');
+    }
+    this.layoutWorking = null;
+    this.app?.classList.remove('layout-editing');
+    this.dom['layout-toolbar']?.classList.add('hidden');
+    this._updateSettingsUI();
+    this.showPause();
+  }
+
   _updateSettingsUI() {
     const settings = this.game.settings;
     const hud = this.dom['flight-hud'];
@@ -435,6 +593,7 @@ export class UI {
   }
 
   showMenu() {
+    if (this.layoutEditing) this._closeLayoutEditor(false);
     this.closeSettings();
     this.hideLoading();
     this.hidePause();
@@ -747,9 +906,9 @@ export class UI {
 
   update() {
     const game = this.game;
-    const cockpitVisible = (game.state === 'playing' || game.state === 'paused') && game.cameras.mode === 'cockpit';
+    const cockpitVisible = !this.layoutEditing && (game.state === 'playing' || game.state === 'paused') && game.cameras.mode === 'cockpit';
     this.dom['cockpit-layer']?.classList.toggle('hidden', !cockpitVisible);
-    const godVisible = game.mode === 'god' && game.state === 'playing' && game.player.alive;
+    const godVisible = game.mode === 'god' && ((game.state === 'playing' && game.player.alive) || this.layoutEditing);
     this.dom['god-panel']?.classList.toggle('hidden', !godVisible);
     if (godVisible) this._updateGodPanel();
     const maneuverHint = this.dom['hint-maneuver'];

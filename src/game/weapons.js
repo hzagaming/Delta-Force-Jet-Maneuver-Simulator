@@ -275,6 +275,27 @@ export class Weapons {
     if (!hit) this.ccip = null;
   }
 
+  getAimAssistInfo(origin = this.player.position) {
+    const strengthSetting = clamp((this.game.settings.aimAssist ?? 0) / 100, 0, 1);
+    if (strengthSetting <= 0) return null;
+    let best = null;
+    for (const target of this.mission.getTargets()) {
+      if (!target?.alive) continue;
+      _aim.copy(target.position).sub(origin);
+      const dist = _aim.length();
+      if (dist <= 0 || dist > GUN.range) continue;
+      _aim.multiplyScalar(1 / dist);
+      const dot = clamp(_aim.dot(this.player.forward), -1, 1);
+      if (dot <= 0) continue;
+      const angle = Math.acos(dot);
+      const cone = GUN.aimAssistCone + Math.atan2(target.radius ?? 0, Math.max(dist, 1));
+      if (angle > cone) continue;
+      const strength = clamp(1 - angle / cone, 0, 1) * strengthSetting;
+      if (strength > 0.001 && (!best || strength > best.strength)) best = { target, strength, angle };
+    }
+    return best;
+  }
+
   tryFireGun() {
     const player = this.player;
     if (this.gunCooldown > 0 || player.ammo.gun <= 0) return;
@@ -286,8 +307,13 @@ export class Weapons {
     if (muzzle) muzzle.getWorldPosition(_origin);
     else _origin.copy(player.position).addScaledVector(player.forward, 10);
     const spread = GUN.spread;
-    _dir.copy(player.forward)
-      .addScaledVector(player.right, randRange(-spread, spread))
+    _dir.copy(player.forward);
+    const assist = this.getAimAssistInfo(_origin);
+    if (assist) {
+      _aim.copy(assist.target.position).sub(_origin).normalize();
+      _dir.lerp(_aim, assist.strength).normalize();
+    }
+    _dir.addScaledVector(player.right, randRange(-spread, spread))
       .addScaledVector(player.up, randRange(-spread, spread))
       .normalize();
 
