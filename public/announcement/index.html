@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#050505" />
     <link rel="icon" type="image/svg+xml" href="../favicon.svg" />
-    <title>更新公告 · 三角洲行动 制空作战 | v1.7.0</title>
+    <title>更新公告 · 三角洲行动 制空作战 | v1.8.0</title>
     <style>
       :root {
         color-scheme: dark;
@@ -104,14 +104,15 @@
             <small>AIR MANEUVER LAB</small>
           </div>
         </div>
-        <div class="version">UNOFFICIAL FAN TRAINING SIM<br />v1.7.0</div>
+        <div class="version">UNOFFICIAL FAN TRAINING SIM<br />v1.8.0</div>
       </header>
 
       <div class="announcement-layout">
         <aside class="updates-rail" aria-label="更新栏">
           <div class="rail-cap">UPDATE LOG <span>更新栏</span></div>
           <nav class="updates-list">
-            <a class="update-link current active" href="#v1.7.0"><span class="update-version">v1.7.0 <i>NEW</i></span><span class="update-name">俯仰可翻，键位随心</span></a>
+            <a class="update-link current active" href="#v1.8.0"><span class="update-version">v1.8.0 <i>NEW</i></span><span class="update-name">机动精修，声画并行</span></a>
+            <a class="update-link" href="#v1.7.0"><span class="update-version">v1.7.0</span><span class="update-name">俯仰可翻，键位随心</span></a>
             <a class="update-link" href="#v1.6.0"><span class="update-version">v1.6.0</span><span class="update-name">键位顺滑，跟随进阶</span></a>
             <a class="update-link" href="#v1.5.0"><span class="update-version">v1.5.0</span><span class="update-name">界面可塑，精瞄进阶</span></a>
             <a class="update-link" href="#v1.4.0"><span class="update-version">v1.4.0</span><span class="update-name">场景自由，操控进阶</span></a>
@@ -125,20 +126,21 @@
         </aside>
 
         <div class="releases">
-          <article class="release" id="v1.7.0">
+          <article class="release" id="v1.8.0">
             <p class="eyebrow">RELEASE NOTICE · 更新公告</p>
-            <h1>v1.7.0<em>俯仰可翻，键位随心</em></h1>
+            <h1>v1.8.0<em>机动精修，声画并行</em></h1>
             <p class="lead">
-              设置新增「俯仰按键翻转」，默认开启，仅反转方向键 ↑/↓；按 I 可在飞行中快速切换。Shift 拉升、Ctrl 下降与鼠标反转保持独立，设置扩展到 8 类 72 项。
+              机动与气动物理继续细化：坡度载荷计入过载，高速操纵收敛，失速抖振与警告音接入；新增原创环境配乐与独立配乐控制；完成全界面和小屏 / 高缩放响应式修复，共 8 类 74 项设置。
             </p>
             <section class="panel">
               <h2>本次变更</h2>
               <ul>
-                <li><div><b>俯仰按键翻转</b><span>设置 → 操控新增开关，默认开启：↑ 低头、↓ 抬头；关闭后恢复 ↑ 抬头、↓ 低头。Shift 拉升、Ctrl 下降与鼠标反转各自独立。</span></div></li>
-                <li><div><b>快捷键 I</b><span>飞行中按 I 即时切换俯仰翻转并显示提示；快捷键表与暂停操作说明同步加入 I，仍可在设置中查看和搜索。</span></div></li>
-                <li><div><b>鼠标反转区分</b><span>原「反转俯仰」明确为「鼠标反转俯仰」，与新的键盘俯仰翻转分开，避免混淆。</span></div></li>
-                <li><div><b>设置扩展</b><span>共 8 个分类 72 项参数；第三人称跟随、界面缩放、HUD 布局编辑、Alt 精瞄与机炮辅助全部保留。</span></div></li>
-                <li><div><b>版本与公告</b><span>v1.6.0 及更早公告全部保留在更新栏；README、截图同步至 v1.7.0。</span></div></li>
+                <li><div><b>机动与气动物理</b><span>G 过载纳入坡度载荷；高速滚转与偏航操纵性小幅收敛；失速时产生机体抖振并周期性触发失速警告音，与 HUD 失速提示联动。</span></div></li>
+                <li><div><b>原创环境配乐</b><span>首次点击页面后启动循环合成配乐，覆盖菜单、飞行、暂停与结算；设置新增「背景配乐」与「配乐音量」，仍受主音量与 M 静音控制。</span></div></li>
+                <li><div><b>音效补齐</b><span>此前已定义但未接入的失速警告音随失速状态播放；静音与音量文案明确覆盖配乐。</span></div></li>
+                <li><div><b>响应式修复</b><span>设置导航在 720p 或高界面缩放下改为横向标签栏，避免「音效 / 机型与模式」被裁切；窗口尺寸变化即时更新。界面布局编辑条随界面缩放同步并自适应宽度。</span></div></li>
+                <li><div><b>文案与快捷提示</b><span>悬停提示与暂停帮助补上 Shift 上升，暂停帮助标明方向键默认翻转；快捷键表继续展示 I 俯仰翻转与全部键位。</span></div></li>
+                <li><div><b>设置与公告</b><span>共 8 个分类 74 项参数；v1.7.0 及更早公告全部保留在更新栏；README、截图同步至 v1.8.0。</span></div></li>
               </ul>
             </section>
             <div class="actions">
@@ -155,6 +157,28 @@
                 <span>↗</span>
               </a>
             </div>
+            <p class="release-note">
+              失速提示音、坡度过载、高速操纵与原创配乐已接入；M 静音，设置中可单独调背景配乐。<br />
+              设置导航在 720p / 高缩放下自动横向排列。
+            </p>
+          </article>
+
+          <article class="release" id="v1.7.0">
+            <p class="eyebrow">RELEASE ARCHIVE · v1.7.0</p>
+            <h2 class="release-title">v1.7.0<em>俯仰可翻，键位随心</em></h2>
+            <p class="lead">
+              设置新增「俯仰按键翻转」，默认开启，仅反转方向键 ↑/↓；按 I 可在飞行中快速切换。Shift 拉升、Ctrl 下降与鼠标反转保持独立，设置扩展到 8 类 72 项。
+            </p>
+            <section class="panel">
+              <h2>本次变更</h2>
+              <ul>
+                <li><div><b>俯仰按键翻转</b><span>设置 → 操控新增开关，默认开启：↑ 低头、↓ 抬头；关闭后恢复 ↑ 抬头、↓ 低头。Shift 拉升、Ctrl 下降与鼠标反转各自独立。</span></div></li>
+                <li><div><b>快捷键 I</b><span>飞行中按 I 即时切换俯仰翻转并显示提示；快捷键表与暂停操作说明同步加入 I，仍可在设置中查看和搜索。</span></div></li>
+                <li><div><b>鼠标反转区分</b><span>原「反转俯仰」明确为「鼠标反转俯仰」，与新的键盘俯仰翻转分开，避免混淆。</span></div></li>
+                <li><div><b>设置扩展</b><span>共 8 个分类 72 项参数；第三人称跟随、界面缩放、HUD 布局编辑、Alt 精瞄与机炮辅助全部保留。</span></div></li>
+                <li><div><b>版本与公告</b><span>v1.6.0 及更早公告全部保留在更新栏；README、截图同步至 v1.7.0。</span></div></li>
+              </ul>
+            </section>
             <p class="release-note">
               ↑ / ↓ 默认翻转；I 切换；Shift 拉升、Ctrl 下降。<br />
               鼠标反转仍在设置 → 操控中单独调节。

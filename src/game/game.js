@@ -97,6 +97,9 @@ export class Game {
     this.input = new Input(this.canvas);
     this.input.mouseFlight = this.settings.mouseFlight;
     this.input.enable(false);
+    const unlockAudio = () => this.sound.init();
+    window.addEventListener('pointerdown', unlockAudio, { once: true, capture: true });
+    window.addEventListener('keydown', unlockAudio, { once: true, capture: true });
 
     this.hud = new HUD(this.hudCanvas);
     this.ui = new UI(this);
@@ -309,6 +312,8 @@ export class Game {
     if (this.sound) {
       this.sound.setMuted(s.muted);
       this.sound.setMasterVolume(s.masterVolume / 100);
+      this.sound.setMusicEnabled(s.bgmEnabled);
+      this.sound.setMusicVolume(s.bgmVolume / 100);
     }
     this._applyGridColor();
     if (this.world) {
@@ -431,7 +436,7 @@ export class Game {
   toggleMute() {
     this.setSetting('muted', !this.settings.muted);
     if (this.state === 'playing' || this.state === 'dead') {
-      this.ui.radio(this.settings.muted ? '音效已关闭' : '音效已开启');
+      this.ui.radio(this.settings.muted ? '音效与配乐已关闭' : '音效与配乐已开启');
     }
   }
 
@@ -444,6 +449,7 @@ export class Game {
     this.camera.updateProjectionMatrix();
     this.hud.resize();
     this.godTrails.setResolution(w, h);
+    this.ui?._updateSettingsUI?.();
   }
 
   _onPointerLockChange() {
@@ -483,6 +489,7 @@ export class Game {
 
   start() {
     this.lastTime = performance.now();
+    this._stallBeepTimer = 0;
     this.running = true;
     requestAnimationFrame(this._frame);
   }
@@ -550,7 +557,7 @@ export class Game {
       }
       if (!autoDogfight && this.input.wasPressed('KeyZ') && this.player.toggleHover()) {
         pendingNotice = this.player.hoverMode
-          ? '悬停模式启动：速度制动并自动配平。W/S 升降，Ctrl 下降，Q/E 转向，Z 恢复飞行。'
+          ? '悬停模式启动：速度制动并自动配平。Shift 上升，Ctrl 下降，W/S 升降，Q/E 转向，Z 恢复飞行。'
           : '恢复飞行模式：推力恢复，保持当前航向。';
       }
       if (!autoDogfight && this.input.wasPressed('Digit0')) this.player.cancelManeuver();
@@ -568,6 +575,15 @@ export class Game {
       }
       if (autoDogfight) this.dogfight.updateAutoFlight(dt);
       else this.player.update(dt, controls);
+      if (this.player.alive && this.player.stalled) {
+        this._stallBeepTimer -= dt;
+        if (this._stallBeepTimer <= 0) {
+          this._stallBeepTimer = 0.38;
+          this.sound.stallBeep();
+        }
+      } else {
+        this._stallBeepTimer = 0;
+      }
       this._consumePlayerEvents();
       if (pendingNotice) this.ui.radio(pendingNotice);
       if (this.player.alive) this._checkWorldCollision();

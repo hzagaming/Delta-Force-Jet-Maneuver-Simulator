@@ -159,8 +159,10 @@ export const SETTING_DEFS = [
   { key: 'hudKeyHints', tab: 'visual', group: 'HUD 元素', type: 'toggle', label: '键位提示', hint: '底部快捷操作提示条', default: true },
   { key: 'hudTopStats', tab: 'visual', group: 'HUD 元素', type: 'toggle', label: '顶部统计', hint: '右上得分、用时与机体数', default: true },
 
-  { key: 'muted', tab: 'audio', group: '音量', type: 'toggle', label: '静音', hint: '关闭全部音效（M）', default: false },
-  { key: 'masterVolume', tab: 'audio', group: '音量', type: 'range', label: '主音量', hint: '发动机、加力、武器与环境音总量', min: 0, max: 100, step: 1, default: 62, unit: '%' },
+  { key: 'muted', tab: 'audio', group: '音量', type: 'toggle', label: '静音', hint: '关闭全部音效与配乐（M）', default: false },
+  { key: 'masterVolume', tab: 'audio', group: '音量', type: 'range', label: '主音量', hint: '发动机、加力、武器、环境音与配乐总量', min: 0, max: 100, step: 1, default: 62, unit: '%' },
+  { key: 'bgmEnabled', tab: 'audio', group: '配乐', type: 'toggle', label: '背景配乐', hint: '菜单、飞行与结算中的原创环境配乐；首次点击页面后开始', default: true },
+  { key: 'bgmVolume', tab: 'audio', group: '配乐', type: 'range', label: '配乐音量', hint: '背景配乐相对主音量的比例', min: 0, max: 100, step: 1, default: 32, unit: '%' },
 
   { key: 'aircraft', tab: 'mode', group: '机型', type: 'aircraft', label: '机型·武器', hint: '主菜单展示翼与出击时使用的玩家配置', default: DEFAULT_PLAYER_LOADOUT, options: AIRCRAFT_OPTIONS },
   { key: 'godAutoDogfight', tab: 'mode', group: '上帝模式', type: 'toggle', label: '进入时 AI 自动狗斗', hint: '进入上帝模式时自动开启 AI；仍可按 F 切换', default: false },

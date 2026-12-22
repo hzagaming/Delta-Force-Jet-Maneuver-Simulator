@@ -241,13 +241,17 @@ export class PlayerAircraft {
     const gLimitedPitch = (this.tuning.maxG * 9.81) / Math.max(this.speed, 28);
     let pitchCmd = this.smoothed.pitch *
       Math.min(FLIGHT.pitchRate * this.tuning.pitchScale, gLimitedPitch) * authority;
-    const rollCmd = this.smoothed.roll * FLIGHT.rollRate * this.tuning.rollScale * lerp(0.45, 1, stallFrac);
-    const yawCmd = this.smoothed.yaw * FLIGHT.yawRate * this.tuning.yawScale * lerp(0.35, 1, stallFrac);
+    const highSpeed = smoothstep(0.78, 1.18, mach);
+    const rollCmd = this.smoothed.roll * FLIGHT.rollRate * this.tuning.rollScale
+      * lerp(0.45, 1, stallFrac) * (1 - highSpeed * 0.16);
+    const yawCmd = this.smoothed.yaw * FLIGHT.yawRate * this.tuning.yawScale
+      * lerp(0.35, 1, stallFrac) * (1 - highSpeed * 0.1);
 
     this.stalled = this.speed < stallSpeed;
     if (this.stalled) {
       const drop = (1 - stallFrac) * 0.5 * this.tuning.stallSeverity;
       pitchCmd -= drop * (0.55 + 0.45 * Math.max(0, this.smoothed.pitch));
+      this.extraShake = Math.max(this.extraShake, 0.08 + 0.18 * (1 - stallFrac));
     }
 
     this.pitchRate = damp(this.pitchRate, pitchCmd, 10 * pitchResponse, dt);
@@ -261,11 +265,13 @@ export class PlayerAircraft {
     this.syncVectors();
     this.position.addScaledVector(this.forward, this.speed * dt);
 
-    const load = clamp(1 + (this.pitchRate * this.speed) / 9.81, -3, this.tuning.maxG + 1.5);
-    this.gForce = damp(this.gForce, load, 5, dt);
     this.attitude.pitch = Math.asin(clamp(this.forward.y, -1, 1));
     this.attitude.bank = Math.atan2(-this.right.y, clamp(this.up.y, -1, 1));
     this.attitude.heading = Math.atan2(this.forward.x, -this.forward.z);
+    const bankLoad = 1 / Math.max(Math.abs(Math.cos(this.attitude.bank)), 0.25);
+    const pitchLoad = 1 + (this.pitchRate * this.speed) / 9.81;
+    const load = clamp(this.pitchRate >= 0 ? Math.max(pitchLoad, bankLoad) : pitchLoad, -3, this.tuning.maxG + 1.5);
+    this.gForce = damp(this.gForce, load, 5, dt);
 
     if (this.maneuver) this._updateManeuverProgress(dt);
     this._tickTimers(dt);

@@ -60,6 +60,7 @@ export class UI {
     ];
     for (const id of ids) this.dom[id] = document.getElementById(id);
     this.resultCard = document.querySelector('.result-card');
+    this.settingsDialog = document.querySelector('#screen-settings .settings-dialog');
 
     this._bindButton('btn-combat', () => game.startMission('combat'));
     this._bindButton('btn-free', () => game.startMission('free'));
@@ -617,6 +618,8 @@ export class UI {
       godPanel.style.setProperty('--ally-color', settings.allyColor);
       godPanel.style.setProperty('--enemy-color', settings.enemyColor);
     }
+    const scale = clamp(settings.uiScale ?? 1, 0.7, 1.3);
+    this.settingsDialog?.classList.toggle('compact-nav', window.innerHeight / scale < 760);
     const loadout = PLAYER_LOADOUTS[settings.aircraft];
     if (!loadout) return;
     if (this.dom['spec-aircraft']) this.dom['spec-aircraft'].textContent = loadout.name;
@@ -897,7 +900,7 @@ export class UI {
         special.classList.remove('is-hover');
       } else if (game.state === 'playing' && player.alive && player.hoverMode) {
         this.dom['special-title'].textContent = '悬停模式 · HOVER';
-        this.dom['special-sub'].textContent = 'W/S 升降 · Ctrl 下降 · Q/E 转向 · Z 恢复飞行';
+        this.dom['special-sub'].textContent = 'Shift 上升 · Ctrl 下降 · W/S 升降 · Q/E 转向 · Z 恢复飞行';
         special.classList.remove('hidden');
         special.classList.add('is-hover');
         special.classList.remove('is-maneuver');

@@ -1,5 +1,14 @@
 import { clamp } from './math.js';
 
+const MUSIC_CHORDS = [
+  { bass: 55, pad: [110, 130.81, 164.81, 196], arp: [220, 261.63, 329.63, 392, 329.63, 261.63, 220, 196] },
+  { bass: 43.65, pad: [87.31, 110, 130.81, 164.81], arp: [174.61, 220, 261.63, 329.63, 261.63, 220, 174.61, 130.81] },
+  { bass: 65.41, pad: [130.81, 164.81, 196, 246.94], arp: [261.63, 329.63, 392, 493.88, 392, 329.63, 261.63, 196] },
+  { bass: 49, pad: [98, 123.47, 146.83, 174.61], arp: [196, 246.94, 293.66, 349.23, 293.66, 246.94, 196, 146.83] },
+];
+const MUSIC_BAR_SECONDS = 6.4;
+const MUSIC_ARP_STEP = 0.8;
+
 export class SoundSystem {
   constructor() {
     this.ctx = null;
@@ -10,6 +19,12 @@ export class SoundSystem {
     this.volume = 0.62;
     this.ready = false;
     this.active = false;
+    this.musicGain = null;
+    this.musicEnabled = true;
+    this.musicVolume = 0.32;
+    this.musicNextTime = 0;
+    this.musicStep = 0;
+    this.musicTimer = null;
   }
 
   init() {
@@ -112,10 +127,101 @@ export class SoundSystem {
       };
       this.ready = true;
       this.active = true;
+      this._initMusic();
       ctx.resume?.();
     } catch (err) {
       console.warn('Web Audio unavailable:', err);
     }
+  }
+
+  _initMusic() {
+    const ctx = this.ctx;
+    this.musicGain = ctx.createGain();
+    this.musicGain.gain.value = 0;
+    this.musicGain.connect(this.master);
+    this.musicNextTime = ctx.currentTime + 0.18;
+    this.musicStep = 0;
+    this.musicTimer = setInterval(() => this._tickMusic(), 250);
+    this._applyMusicGain(0.8);
+    this._tickMusic();
+  }
+
+  _applyMusicGain(timeConstant = 0.5) {
+    if (!this.musicGain) return;
+    const target = this.musicEnabled ? this.musicVolume : 0;
+    this.musicGain.gain.setTargetAtTime(target, this.ctx.currentTime, timeConstant);
+  }
+
+  _tickMusic() {
+    if (!this.ready || !this.musicGain) return;
+    const ctx = this.ctx;
+    const now = ctx.currentTime;
+    if (this.musicNextTime < now - 0.5) this.musicNextTime = now + 0.05;
+    let guard = 0;
+    while (this.musicNextTime < now + 1.1 && guard++ < 4) {
+      if (this.musicEnabled) this._scheduleMusicBar(this.musicNextTime, this.musicStep);
+      this.musicStep = (this.musicStep + 1) % MUSIC_CHORDS.length;
+      this.musicNextTime += MUSIC_BAR_SECONDS;
+    }
+  }
+
+  _musicVoice({ freq, type = 'sine', t, attack, hold, release, peak, filterFreq = null, detune = 0 }) {
+    const ctx = this.ctx;
+    const osc = ctx.createOscillator();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, t);
+    osc.detune.setValueAtTime(detune, t);
+    const gain = ctx.createGain();
+    gain.gain.setValueAtTime(0.0001, t);
+    gain.gain.linearRampToValueAtTime(peak, t + attack);
+    gain.gain.setValueAtTime(peak, t + attack + hold);
+    gain.gain.linearRampToValueAtTime(0.0001, t + attack + hold + release);
+    if (filterFreq) {
+      const filter = ctx.createBiquadFilter();
+      filter.type = 'lowpass';
+      filter.frequency.setValueAtTime(filterFreq, t);
+      filter.Q.value = 0.6;
+      osc.connect(filter);
+      filter.connect(gain);
+    } else {
+      osc.connect(gain);
+    }
+    gain.connect(this.musicGain);
+    osc.start(t);
+    osc.stop(t + attack + hold + release + 0.05);
+  }
+
+  _scheduleMusicBar(t, index) {
+    const chord = MUSIC_CHORDS[index % MUSIC_CHORDS.length];
+    for (const freq of chord.pad) {
+      this._musicVoice({
+        freq, type: 'triangle', t, attack: 2.0, hold: 2.6, release: 1.8, peak: 0.018,
+        filterFreq: 720, detune: (Math.random() - 0.5) * 10,
+      });
+    }
+    this._musicVoice({ freq: chord.bass, type: 'sine', t, attack: 0.9, hold: 3.4, release: 2.1, peak: 0.055 });
+    for (let i = 0; i < chord.arp.length; i++) {
+      this._musicVoice({
+        freq: chord.arp[i], type: 'sine', t: t + i * MUSIC_ARP_STEP,
+        attack: 0.04, hold: 0.18, release: 0.5, peak: 0.016,
+      });
+    }
+  }
+
+  setMusicEnabled(enabled) {
+    const wasEnabled = this.musicEnabled;
+    this.musicEnabled = Boolean(enabled);
+    if (!this.ready || !this.musicGain) return;
+    if (this.musicEnabled && !wasEnabled) {
+      this.musicNextTime = Math.min(this.musicNextTime, this.ctx.currentTime + 0.05);
+    }
+    this._applyMusicGain(0.6);
+  }
+
+  setMusicVolume(volume) {
+    this.musicVolume = clamp(volume, 0, 1);
+    if (!this.ready) return;
+    this._applyMusicGain(0.6);
   }
 
   update({ throttle = 0, afterburner = false, maxAfterburner = false, speed = 0, active = true, g = 1 } = {}) {
