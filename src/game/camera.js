@@ -11,6 +11,7 @@ const _targetQuat = new THREE.Quaternion();
 const _godLine = new THREE.Vector3();
 const _godPerp = new THREE.Vector3();
 const _godRef = new THREE.Vector3();
+const _followPos = new THREE.Vector3();
 
 export class CameraController {
   constructor(camera, heightAt) {
@@ -26,6 +27,9 @@ export class CameraController {
     this.godPitch = 0;
     this.godFreeLook = false;
     this.aiming = false;
+    this.following = false;
+    this.followQuat = new THREE.Quaternion();
+    this._followReady = false;
     this.godSide = new THREE.Vector3(1, 0, 0);
     this._godSideReady = false;
     this._snapNext = true;
@@ -63,6 +67,10 @@ export class CameraController {
       return;
     }
     this._computeTarget(player, true);
+    if (this.following && this.mode === 'chase') {
+      this.followQuat.copy(player.quaternion);
+      this._followReady = true;
+    }
     this.camera.position.copy(_desiredPos);
     this.camera.quaternion.copy(_targetQuat);
     const baseFov = this.mode === 'chase' ? this.tuning.chaseFov : this.tuning.cockpitFov;
@@ -89,6 +97,12 @@ export class CameraController {
 
   setGodFreeLook(active) {
     this.godFreeLook = active;
+  }
+
+  setFollow(active) {
+    if (this.following === Boolean(active)) return;
+    this.following = Boolean(active);
+    this._followReady = false;
   }
 
   _computeGodTarget(player, enemy) {
@@ -142,7 +156,7 @@ export class CameraController {
       _desiredPos.copy(CAMERA.chaseOffset).multiplyScalar(this.tuning.chaseDistance)
         .applyQuaternion(player.quaternion).add(player.position);
       _lookAt.copy(player.position).addScaledVector(player.forward, 32);
-      _up.copy(WORLD_UP).lerp(player.up, 0.42).normalize();
+      _up.copy(WORLD_UP).lerp(player.up, this.following ? 0.24 : 0.42).normalize();
       if (_up.lengthSq() < 0.1) _up.copy(player.up);
       _dummy.position.copy(_desiredPos);
       _dummy.up.copy(_up);
@@ -175,13 +189,30 @@ export class CameraController {
     }
     if (this._snapNext) this.snapFlight(player);
     this._computeTarget(player);
-    // Position is rigidly attached to the airframe so the camera never falls
-    // behind at speed. Orientation keeps a small amount of damping in chase view.
-    this.camera.position.copy(_desiredPos);
-    if (this.mode === 'cockpit') {
+    if (this.following && this.mode !== 'cockpit') {
+      if (!this._followReady) {
+        this.followQuat.copy(player.quaternion);
+        this._followReady = true;
+      } else {
+        this.followQuat.slerp(player.quaternion, 1 - Math.exp(-12 * dt));
+      }
+      _followPos.copy(CAMERA.chaseOffset).multiplyScalar(this.tuning.chaseDistance)
+        .applyQuaternion(this.followQuat).add(player.position);
+      this.camera.position.copy(_followPos);
+      _lookAt.copy(player.position);
+      _up.copy(WORLD_UP).lerp(player.up, 0.18).normalize();
+      _dummy.position.copy(_followPos);
+      _dummy.up.copy(_up);
+      _dummy.lookAt(_lookAt);
+      _targetQuat.copy(_dummy.quaternion);
       this.camera.quaternion.copy(_targetQuat);
     } else {
-      this.camera.quaternion.slerp(_targetQuat, 1 - Math.exp(-10 * dt));
+      this.camera.position.copy(_desiredPos);
+      if (this.mode === 'cockpit') {
+        this.camera.quaternion.copy(_targetQuat);
+      } else {
+        this.camera.quaternion.slerp(_targetQuat, 1 - Math.exp(-10 * dt));
+      }
     }
 
     const speedFrac = clamp((player.speed - 80) / (430 - 80), 0, 1);

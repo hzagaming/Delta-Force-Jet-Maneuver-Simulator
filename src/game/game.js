@@ -291,6 +291,7 @@ export class Game {
     document.documentElement.style.setProperty('--ui-scale', String(s.uiScale));
     this.player?.setTuning?.(this._flightTuning());
     this.cameras?.setTuning?.(this._cameraTuning());
+    this.cameras?.setFollow?.(s.thirdPersonFollow);
     this.godTrails?.setStyle?.({ width: s.trailWidth, maxPoints: s.trailLength });
     if (this.hudCanvas) this.hudCanvas.style.opacity = String(s.hudOpacity);
     if (this.renderer) {

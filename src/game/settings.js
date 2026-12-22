@@ -75,6 +75,7 @@ const WORLD_THEME_OPTIONS = Object.entries(WORLD_THEMES).map(([value, theme]) =>
 
 export const SETTINGS_TABS = [
   { id: 'controls', label: '操控', kicker: 'CONTROLS' },
+  { id: 'keys', label: '快捷键', kicker: 'KEY GUIDE' },
   { id: 'flight', label: '飞行物理', kicker: 'FLIGHT MODEL' },
   { id: 'camera', label: '镜头', kicker: 'CAMERA' },
   { id: 'world', label: '场景配色', kicker: 'SCENE / COLOR' },
@@ -94,7 +95,7 @@ export const SETTING_DEFS = [
   { key: 'axes', tab: 'controls', group: '辅助显示', type: 'toggle', label: '世界坐标轴', hint: '显示 X 红 / Y 绿 / Z 蓝世界坐标轴（V）', default: false },
 
   { key: 'thrustScale', tab: 'flight', group: '动力', type: 'range', label: '干推力倍率', hint: '发动机不加力时的推力', min: 0.7, max: 1.5, step: 0.05, default: 1, unit: '×' },
-  { key: 'afterburnerScale', tab: 'flight', group: '动力', type: 'range', label: '加力推力倍率', hint: 'Space / Shift 加力的推力', min: 0.7, max: 1.5, step: 0.05, default: 1, unit: '×' },
+  { key: 'afterburnerScale', tab: 'flight', group: '动力', type: 'range', label: '加力推力倍率', hint: 'Space / Space+Shift 加力的推力', min: 0.7, max: 1.5, step: 0.05, default: 1, unit: '×' },
   { key: 'engineSpool', tab: 'flight', group: '动力', type: 'range', label: '发动机响应', hint: '油门与加力响应的快慢，越大越灵敏', min: 0.5, max: 2, step: 0.05, default: 1, unit: '×' },
   { key: 'throttleResponse', tab: 'flight', group: '动力', type: 'range', label: '油门变化率', hint: 'W/S 操作时油门每秒变化速度', min: 0.4, max: 2, step: 0.05, default: 1, unit: '×' },
   { key: 'afterburnerSeconds', tab: 'flight', group: '动力', type: 'range', label: '加力时长', hint: '满燃料时可使用的加力时间', min: 2, max: 10, step: 0.5, default: AFTERBURNER.seconds, unit: 's' },
@@ -126,6 +127,7 @@ export const SETTING_DEFS = [
   { key: 'chaseDistance', tab: 'camera', group: '跟随与自由视角', type: 'range', label: '追尾距离', hint: '追尾镜头与飞机的距离倍率', min: 0.7, max: 1.5, step: 0.05, default: 1, unit: '×' },
   { key: 'cameraShake', tab: 'camera', group: '跟随与自由视角', type: 'range', label: '镜头震动', hint: '发动机、加力与开火震动的倍率', min: 0, max: 2, step: 0.1, default: 1, unit: '×' },
   { key: 'godSway', tab: 'camera', group: '跟随与自由视角', type: 'range', label: '自动镜头摆动', hint: '上帝模式自动环绕时的左右摆幅', min: 0, max: 1.5, step: 0.05, default: 1, unit: '×' },
+  { key: 'thirdPersonFollow', tab: 'camera', group: '跟随与自由视角', type: 'toggle', label: '第三人称跟随视角', hint: '开启后用平滑跟随镜头替代追尾镜头，默认关闭', default: false },
 
   { key: 'worldTheme', tab: 'world', group: '场景主题', type: 'select', label: '场景主题', hint: '切换天空、雾效、光照，并重置地表 / 水体 / 云层颜色', default: 'valley', options: WORLD_THEME_OPTIONS },
   { key: 'terrainTint', tab: 'world', group: '场景配色', type: 'color', label: '地表染色', hint: '地形顶点色的整体染色，可自定义', default: '#ffffff' },

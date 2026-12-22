@@ -336,7 +336,9 @@ export class PlayerAircraft {
   }
 
   _updateHover(dt, controls) {
-    const vertical = clamp(controls.throttle - (controls.descend ? 1 : 0), -1, 1);
+    const vertical = controls.climb !== controls.descend
+      ? (controls.climb ? 1 : -1)
+      : clamp(controls.throttle, -1, 1);
     this.hoverClimb = damp(this.hoverClimb, vertical * HOVER.climbRate, HOVER.climbAccel, dt);
     this.speed = damp(this.speed, 0, HOVER.brakeRate, dt);
     if (this.speed < 0.75) this.speed = 0;

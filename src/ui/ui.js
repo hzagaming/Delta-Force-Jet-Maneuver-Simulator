@@ -4,6 +4,7 @@ import { PLAYER_LOADOUTS } from '../game/fleet.js';
 import { SETTINGS_TABS, SETTING_DEFS } from '../game/settings.js';
 import { clamp } from '../game/math.js';
 import { HUD_LAYOUT_COMPONENTS } from '../game/layout.js';
+import { KEY_GUIDE } from '../game/keyguide.js';
 
 function formatLives(lives) {
   return Number.isFinite(lives) ? `×${Math.max(0, lives)}` : '×∞';
@@ -29,6 +30,7 @@ export class UI {
     this._layoutDrag = null;
     this.settingSearchIndex = new Map();
     this.settingsControls = new Map();
+    this.keyGuideRows = [];
     this.settingsTabButtons = new Map();
     this.settingsPanels = new Map();
     const ids = [
@@ -79,6 +81,7 @@ export class UI {
     this._bindButton('btn-layout-done', () => this._closeLayoutEditor(true));
 
     this._buildSettings();
+    this._buildKeyGuide();
     this._buildTutorial();
     this._initLayoutEditor();
     this._applyUiLayout();
@@ -323,6 +326,11 @@ export class UI {
       control.field?.classList.toggle('filtered-out', !match);
       if (match) counts[control.def.tab] = (counts[control.def.tab] || 0) + 1;
     }
+    for (const row of this.keyGuideRows) {
+      const match = !q || row.text.includes(q);
+      row.element.classList.toggle('filtered-out', !match);
+      if (match) counts.keys = (counts.keys || 0) + 1;
+    }
     let total = 0;
     let firstTab = null;
     for (const [tabId, button] of this.settingsTabButtons) {
@@ -388,6 +396,44 @@ export class UI {
       this._filterSettings('');
     }
     this.dom['screen-settings']?.classList.add('hidden');
+  }
+
+  _buildKeyGuide() {
+    const panel = this.settingsPanels.get('keys');
+    if (!panel) return;
+    const note = document.createElement('p');
+    note.className = 'keyguide-note';
+    note.textContent = 'Shift 拉升 / Ctrl 下降 · Space 加力 · Space+Shift 最大加力';
+    panel.appendChild(note);
+    this.keyGuideRows = [];
+    for (const group of KEY_GUIDE) {
+      const groupEl = document.createElement('div');
+      groupEl.className = 'settings-group keyguide-group';
+      const title = document.createElement('h3');
+      title.className = 'settings-group-title';
+      title.textContent = group.label;
+      const grid = document.createElement('div');
+      grid.className = 'settings-grid';
+      for (const item of group.items) {
+        const field = document.createElement('div');
+        field.className = 'setting-field keybind-field';
+        const action = document.createElement('span');
+        action.className = 'keybind-action';
+        action.textContent = item.action;
+        const keys = document.createElement('span');
+        keys.className = 'keybind-keys';
+        for (const key of item.keys) {
+          const kbd = document.createElement('kbd');
+          kbd.textContent = key;
+          keys.appendChild(kbd);
+        }
+        field.append(action, keys);
+        grid.appendChild(field);
+        this.keyGuideRows.push({ element: field, text: `${group.label} ${item.action} ${item.keys.join(' ')}`.toLowerCase() });
+      }
+      groupEl.append(title, grid);
+      panel.appendChild(groupEl);
+    }
   }
 
   _buildTutorial() {
@@ -824,7 +870,8 @@ export class UI {
     this.dom['ammo-missile'].textContent = String(player.ammo.missiles);
     this.dom['ammo-rocket'].textContent = String(player.ammo.rockets);
     this.dom['ammo-flare'].textContent = String(player.ammo.flares);
-    this.dom['camera-label'].textContent = game.cameras.mode === 'chase' ? '视角：追尾'
+    this.dom['camera-label'].textContent = game.cameras.mode === 'chase'
+      ? `视角：${game.settings.thirdPersonFollow ? '跟随' : '追尾'}`
       : game.cameras.mode === 'cockpit' ? '视角：舱内'
         : game.godFreeLook ? '视角：自由' : '视角：上帝';
     this.dom['damage-vignette'].style.opacity = String(Math.min(0.9, player.damageFlash));

@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#050505" />
-    <meta name="description" content="三角洲行动全面战场 · 3D 战斗机机动模拟器：F-45A / DF-07、70 项可调设置、可缩放界面与 HUD 拖动布局、Alt 精瞄与机炮辅助、场景配色与上帝模式地形切换（非官方粉丝项目）" />
+    <meta name="description" content="三角洲行动全面战场 · 3D 战斗机机动模拟器：F-45A / DF-07、71 项可调设置、完整快捷键表、可缩放界面与 HUD 拖动布局、Alt 精瞄、第三人称跟随、场景配色与上帝模式切换（非官方粉丝项目）" />
     <title>三角洲行动 · 全面战场 | 制空作战</title>
     <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
   </head>
@@ -51,7 +51,7 @@
                 <small>AIR MANEUVER LAB</small>
               </div>
             </div>
-            <div class="tag">UNOFFICIAL SIM <i></i> V1.5.0 <a class="tag-link" href="./announcement/index.html">公告</a><span class="tag-sep">·</span><a class="tag-link" href="./lab.html">模型测试</a></div>
+            <div class="tag">UNOFFICIAL SIM <i></i> V1.6.0 <a class="tag-link" href="./announcement/index.html">公告</a><span class="tag-sep">·</span><a class="tag-link" href="./lab.html">模型测试</a></div>
           </header>
 
           <div class="menu-main">
@@ -60,7 +60,7 @@
               <h1>制空<br /><em>作战</em></h1>
               <p class="lead">
                 驾驶 F-45A / DF-07 在沙洲山谷完成制空、对地压制与瞄准训练。
-                <br />30mm 机炮 · 16 发火箭弹 · 70 项设置 · 可缩放界面与 Alt 精瞄。
+                <br />30mm 机炮 · 16 发火箭弹 · 71 项设置 · Shift 拉升 / Ctrl 下降。
               </p>
 
               <div class="mode-actions">
@@ -111,7 +111,7 @@
             <div class="controls-strip">
               <span><kbd>W</kbd><kbd>S</kbd> 油门</span>
               <span><kbd>A</kbd><kbd>D</kbd> 滚转 · <kbd>Q</kbd><kbd>E</kbd> 偏航</span>
-              <span><kbd>Space</kbd> 加力 · <kbd>Shift</kbd> 最大</span>
+              <span><kbd>Space</kbd> 加力 · <kbd>Shift</kbd> 拉升</span>
               <span><kbd>Alt</kbd> 精瞄</span>
               <span><kbd>Z</kbd> 悬停</span>
               <span><kbd>Ctrl</kbd> 下降</span>
@@ -193,6 +193,7 @@
 
           <div class="controls-hint">
             <span><kbd>Z</kbd> 悬停</span>
+            <span><kbd>Shift</kbd> 拉升</span>
             <span><kbd>Ctrl</kbd> 下降</span>
             <span><kbd>V</kbd> 坐标轴</span>
             <span id="hint-maneuver"><kbd>1–7</kbd> 机动</span>
@@ -226,7 +227,9 @@
                 <p><kbd>←</kbd><kbd>→</kbd><kbd>A</kbd><kbd>D</kbd><span>左右滚转</span></p>
                 <p><kbd>Q</kbd><kbd>E</kbd><span>左右偏航</span></p>
                 <p><kbd>W</kbd><kbd>S</kbd><span>加 / 减油门</span></p>
-                <p><kbd>Space</kbd><kbd>Shift</kbd><span>加力 / 最大加力（燃料可在设置中调整）</span></p>
+                <p><kbd>Shift</kbd><span>拉升 / 悬停上升（最大化向上）</span></p>
+                <p><kbd>Ctrl</kbd><span>下降 / 悬停下降</span></p>
+                <p><kbd>Space</kbd><kbd>Shift</kbd><span>加力 / 最大加力（Space+Shift；燃料可在设置中调整）</span></p>
                 <p><kbd>鼠标</kbd><span>俯仰 / 滚转（需锁定）</span></p>
                 <p><kbd>Alt</kbd><span>按住精瞄：缩小视野并降低鼠标灵敏度</span></p>
               </div>
@@ -237,11 +240,11 @@
                 <p><kbd>G</kbd><span>火箭弹（CCIP 落点）</span></p>
                 <p><kbd>X</kbd><span>热诱弹</span></p>
                 <p><kbd>T</kbd><span>切换空中目标</span></p>
-                <p><kbd>C</kbd><span>追尾 / 舱内（上帝模式循环切换上帝镜头）</span></p>
+                <p><kbd>C</kbd><span>追尾（或跟随）/ 舱内（上帝模式循环切换上帝镜头）</span></p>
               </div>
               <div class="control-group wide">
                 <h3>辅助与特技机动</h3>
-                <p><kbd>Z</kbd><span>悬停模式：速度制动，W/S 升降，Ctrl 下降，Q/E 转向，再按恢复飞行</span></p>
+                <p><kbd>Z</kbd><span>悬停模式：速度制动，Shift 上升，Ctrl 下降，W/S 升降，Q/E 转向，再按恢复飞行</span></p>
                 <p><kbd>V</kbd><span>显示 / 隐藏世界坐标轴</span></p>
                 <p><kbd>F</kbd><span>上帝模式：AI 自动狗斗 / 手动切换</span></p>
                 <p><kbd>B</kbd><span>上帝模式：地形世界 / 纯坐标轴背景切换</span></p>
@@ -256,7 +259,7 @@
               <button id="btn-restart" class="btn ghost compact" type="button"><span class="btn-title">重新出击</span></button>
               <button id="btn-quit" class="btn ghost compact" type="button"><span class="btn-title">返回主菜单</span></button>
             </div>
-            <div class="dialog-note">训练提示：Space 为加力、Shift 为最大加力，共享加力燃料（可在设置中调整），耗尽后需先松开再等待回充；按住 Alt 精瞄，配合机炮瞄准辅助提高命中。自动特技机动需要足够的离地高度（破S 至少 1000 米），低空请谨慎使用。上帝模式：右键拖动自由视角，滚轮缩放，1/2 切换机炮/火箭弹，F 切换 AI 自动狗斗，B 切换地形/纯坐标轴背景。</div>
+            <div class="dialog-note">训练提示：Shift 拉升（悬停时上升）、Ctrl 下降；Space 加力，Space+Shift 最大加力，共享加力燃料（可在设置中调整），耗尽后需先松开再等待回充；按住 Alt 精瞄，配合机炮瞄准辅助提高命中。自动特技机动需要足够的离地高度（破S 至少 1000 米），低空请谨慎使用。上帝模式：右键拖动自由视角，滚轮缩放，1/2 切换机炮/火箭弹，F 切换 AI 自动狗斗，B 切换地形/纯坐标轴背景。</div>
           </div>
         </section>
 
@@ -288,7 +291,7 @@
               <div>
                 <div class="dialog-kick">SYSTEM CONFIG</div>
                 <h2 id="settings-title">设置</h2>
-                <p class="settings-sub" id="settings-sub">7 类 · 70 项参数 · 即时生效并自动保存</p>
+                <p class="settings-sub" id="settings-sub">8 类 · 71 项参数 · 即时生效并自动保存</p>
               </div>
               <div class="settings-head-actions">
                 <input id="settings-search" class="settings-search" type="search" placeholder="搜索参数…" autocomplete="off" spellcheck="false" aria-label="搜索设置参数" />
@@ -300,7 +303,7 @@
               <div class="settings-content" id="settings-content"></div>
             </div>
             <footer class="settings-foot">
-              <span id="settings-note">物理、场景配色、HUD、精瞄与音效均可调；界面布局在暂停菜单中拖动编辑。</span>
+              <span id="settings-note">物理、场景配色、HUD、精瞄与音效均可调；快捷键表在「快捷键」标签；界面布局在暂停菜单中拖动编辑。</span>
               <div class="settings-actions">
                 <button id="btn-settings-reset" class="settings-action" type="button">恢复默认</button>
                 <button id="btn-settings-done" class="btn primary compact" type="button"><span class="btn-title">完成</span></button>

@@ -166,6 +166,9 @@ export class Input {
       + (this.isDown('KeyD') ? 1 : 0) - (this.isDown('KeyA') ? 1 : 0);
     const yawKeys = (this.isDown('KeyE') ? 1 : 0) - (this.isDown('KeyQ') ? 1 : 0);
     const throttle = (this.isDown('KeyW') ? 1 : 0) - (this.isDown('KeyS') ? 1 : 0);
+    const climb = this.isDown('ShiftLeft') || this.isDown('ShiftRight');
+    const descend = this.isDown('ControlLeft') || this.isDown('ControlRight');
+    const space = this.isDown('Space');
     const locked = this.mouseLocked && this.mouseFlight && allowMouse;
 
     let mouseRoll = 0;
@@ -181,15 +184,18 @@ export class Input {
       this.mouseStickY = 0;
     }
 
-    const maxAfterburner = this.isDown('ShiftLeft') || this.isDown('ShiftRight');
+    let pitch = clamp(pitchKeys + mousePitch, -1, 1);
+    if (climb && !descend) pitch = 1;
+    else if (descend && !climb) pitch = -1;
     return {
-      pitch: clamp(pitchKeys + mousePitch, -1, 1),
+      pitch,
       roll: clamp(rollKeys + mouseRoll, -1, 1),
       yaw: clamp(yawKeys, -1, 1),
       throttle,
-      afterburner: maxAfterburner || this.isDown('Space'),
-      maxAfterburner,
-      descend: this.isDown('ControlLeft') || this.isDown('ControlRight'),
+      afterburner: space,
+      maxAfterburner: space && climb,
+      climb,
+      descend,
       rawPitchKeys: pitchKeys,
     };
   }
