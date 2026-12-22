@@ -21,6 +21,8 @@ export class Input {
     this.mouseLocked = false;
     this.mouseStickX = 0;
     this.mouseStickY = 0;
+    this.lookX = 0;
+    this.lookY = 0;
     this.wheel = 0;
     this._lastLockLoss = 0;
 
@@ -55,7 +57,14 @@ export class Input {
     }, { passive: false });
 
     document.addEventListener('mousemove', (e) => {
+      if (!this.enabled) return;
+      const rightDown = this.mouseButtons.has('right') || this.mouseButtons.has(2);
+      if (rightDown) {
+        this.lookX += e.movementX;
+        this.lookY += e.movementY;
+      }
       if (!this.mouseFlight || document.pointerLockElement !== this.canvas) return;
+      if (rightDown) return;
       this.mouseStickX = clamp(this.mouseStickX + e.movementX * 0.0028, -1, 1);
       this.mouseStickY = clamp(this.mouseStickY - e.movementY * 0.0028, -1, 1);
     });
@@ -82,6 +91,8 @@ export class Input {
     this.mousePressed.clear();
     this.mouseStickX = 0;
     this.mouseStickY = 0;
+    this.lookX = 0;
+    this.lookY = 0;
     this.wheel = 0;
   }
 
@@ -104,6 +115,25 @@ export class Input {
     return value;
   }
 
+  takeLook() {
+    const value = { x: this.lookX, y: this.lookY };
+    this.lookX = 0;
+    this.lookY = 0;
+    return value;
+  }
+
+  isMouseButtonDown(button = 0) {
+    return this.mouseButtons.has(button);
+  }
+
+  hasFlightKeys() {
+    return [
+      'KeyW', 'KeyS', 'KeyA', 'KeyD', 'KeyQ', 'KeyE', 'KeyZ',
+      'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight',
+      'Space', 'ShiftLeft', 'ShiftRight', 'ControlLeft', 'ControlRight',
+    ].some((code) => this.keys.has(code));
+  }
+
   mouseDown(button = 0) {
     return (this.mouseLocked || !this.mouseFlight) && this.mouseButtons.has(button);
   }
@@ -124,13 +154,13 @@ export class Input {
     if (document.pointerLockElement) document.exitPointerLock?.();
   }
 
-  getFlightInput(dt) {
+  getFlightInput(dt, allowMouse = true) {
     const pitchKeys = (this.isDown('ArrowUp') ? 1 : 0) - (this.isDown('ArrowDown') ? 1 : 0);
     const rollKeys = (this.isDown('ArrowRight') ? 1 : 0) - (this.isDown('ArrowLeft') ? 1 : 0)
       + (this.isDown('KeyD') ? 1 : 0) - (this.isDown('KeyA') ? 1 : 0);
     const yawKeys = (this.isDown('KeyE') ? 1 : 0) - (this.isDown('KeyQ') ? 1 : 0);
     const throttle = (this.isDown('KeyW') ? 1 : 0) - (this.isDown('KeyS') ? 1 : 0);
-    const locked = this.mouseLocked && this.mouseFlight;
+    const locked = this.mouseLocked && this.mouseFlight && allowMouse;
 
     let mouseRoll = 0;
     let mousePitch = 0;
@@ -140,6 +170,9 @@ export class Input {
       const decay = Math.exp(-4.2 * dt);
       this.mouseStickX *= decay;
       this.mouseStickY *= decay;
+    } else if (!allowMouse) {
+      this.mouseStickX = 0;
+      this.mouseStickY = 0;
     }
 
     const maxAfterburner = this.isDown('ShiftLeft') || this.isDown('ShiftRight');

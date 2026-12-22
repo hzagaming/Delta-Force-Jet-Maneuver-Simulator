@@ -38,6 +38,7 @@ export class UI {
       'aircraft-control', 'aircraft-hint', 'spec-aircraft', 'spec-weapon', 'spec-enemy',
       'god-panel', 'god-friend-speed', 'god-friend-heading', 'god-friend-lock', 'god-friend-missiles',
       'god-enemy-speed', 'god-enemy-heading', 'god-enemy-lock', 'god-enemy-missiles',
+      'god-camera-state', 'god-weapon-state', 'god-ai-state', 'god-suggestion', 'hint-maneuver',
     ];
     for (const id of ids) this.dom[id] = document.getElementById(id);
     this.resultCard = document.querySelector('.result-card');
@@ -191,7 +192,7 @@ export class UI {
     } else if (godMode) {
       this.dom['mission-title'].textContent = '上帝模式';
       this.dom['mission-mode-chip'].textContent = 'GOD VIEW';
-      this.dom['mission-note'].textContent = '1v1 狗斗：蓝方为我方 F-45A，红方为敌方 DF-07。C 切换上帝 / 追尾 / 舱内镜头。';
+      this.dom['mission-note'].textContent = '1v1 狗斗：纯坐标网格背景；右键拖动自由视角，1/2 切换武器，F 切换 AI 自动狗斗，C 循环镜头。';
     } else {
       this.dom['mission-title'].textContent = '机动教学';
       this.dom['mission-mode-chip'].textContent = 'TRAINING';
@@ -374,7 +375,8 @@ export class UI {
     this.dom['ammo-rocket'].textContent = String(player.ammo.rockets);
     this.dom['ammo-flare'].textContent = String(player.ammo.flares);
     this.dom['camera-label'].textContent = game.cameras.mode === 'chase' ? '视角：追尾'
-      : game.cameras.mode === 'cockpit' ? '视角：舱内' : '视角：上帝';
+      : game.cameras.mode === 'cockpit' ? '视角：舱内'
+        : game.godFreeLook ? '视角：自由' : '视角：上帝';
     this.dom['damage-vignette'].style.opacity = String(Math.min(0.9, player.damageFlash));
 
     if (game.state === 'dead') {
@@ -459,6 +461,11 @@ export class UI {
     const godVisible = game.mode === 'god' && game.state === 'playing' && game.player.alive;
     this.dom['god-panel']?.classList.toggle('hidden', !godVisible);
     if (godVisible) this._updateGodPanel();
+    const maneuverHint = this.dom['hint-maneuver'];
+    if (maneuverHint && maneuverHint.dataset.mode !== game.mode) {
+      maneuverHint.innerHTML = game.mode === 'god' ? '<kbd>3–7</kbd> 机动' : '<kbd>1–7</kbd> 机动';
+      maneuverHint.dataset.mode = game.mode;
+    }
     if (game.state === 'playing' || game.state === 'dead') this._updateHudValues();
   }
 
@@ -486,5 +493,18 @@ export class UI {
       set('god-enemy-lock', '等待目标', 'none');
       set('god-enemy-missiles', '--');
     }
+    const camera = this.game.godFreeLook
+      ? '自由视角'
+      : this.game.cameras.mode === 'chase' ? '追尾'
+        : this.game.cameras.mode === 'cockpit' ? '舱内' : '自动跟随';
+    set('god-camera-state', camera);
+    set('god-weapon-state', this.game.weapons.godWeapon === 'rocket' ? '火箭弹' : '30mm 机炮');
+    const assistant = this.game.dogfight;
+    set('god-ai-state', assistant?.enabled ? '自动狗斗' : '手动');
+    const maneuver = this.game.player.maneuver;
+    const suggestion = maneuver
+      ? `执行中 · ${maneuver.label}`
+      : assistant?.enabled ? `AI · ${assistant.suggestionLabel}` : assistant?.suggestionLabel || '水平追击';
+    set('god-suggestion', suggestion);
   }
 }

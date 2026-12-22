@@ -731,6 +731,23 @@ export function createWorld(renderer) {
     }
   }
 
+  const backdrop = new THREE.Group();
+  backdrop.name = 'world-backdrop';
+  for (const child of [...scene.children]) {
+    if (child.isLight || child === sun.target) continue;
+    backdrop.add(child);
+  }
+  scene.add(backdrop);
+
+  const skyBackground = scene.background;
+  const skyFog = scene.fog;
+  const godBackground = new THREE.Color(0x080c0f);
+  const setBackdropVisible = (visible) => {
+    backdrop.visible = visible;
+    scene.background = visible ? skyBackground : godBackground;
+    scene.fog = visible ? skyFog : null;
+  };
+
   const update = (dt, focusPosition) => {
     waterNormal.offset.x += dt * 0.0025;
     waterNormal.offset.y += dt * 0.0012;
@@ -754,6 +771,8 @@ export function createWorld(renderer) {
     terrainHeight,
     colliders,
     cloudSprites,
+    backdrop,
+    setBackdropVisible,
     update,
   };
 }

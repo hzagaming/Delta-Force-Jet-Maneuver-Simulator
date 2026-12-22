@@ -51,7 +51,7 @@
                 <small>AIR MANEUVER LAB</small>
               </div>
             </div>
-            <div class="tag">UNOFFICIAL SIM <i></i> V1.0.7 <a class="tag-link" href="./announcement/index.html">公告</a><span class="tag-sep">·</span><a class="tag-link" href="./lab.html">模型测试</a></div>
+            <div class="tag">UNOFFICIAL SIM <i></i> V1.2.1 <a class="tag-link" href="./announcement/index.html">公告</a><span class="tag-sep">·</span><a class="tag-link" href="./lab.html">模型测试</a></div>
           </header>
 
           <div class="menu-main">
@@ -141,7 +141,7 @@
               <span><kbd>C</kbd> 镜头</span>
               <span><kbd>V</kbd> 坐标轴</span>
               <span><kbd>1</kbd>–<kbd>7</kbd> 机动</span>
-              <span><kbd>左键</kbd> 机炮</span>
+              <span><kbd>左键</kbd> 开火</span>
               <span><kbd>Esc</kbd> 暂停</span>
             </div>
             <div class="menu-meta">
@@ -218,7 +218,7 @@
             <span><kbd>Z</kbd> 悬停</span>
             <span><kbd>Ctrl</kbd> 下降</span>
             <span><kbd>V</kbd> 坐标轴</span>
-            <span><kbd>1–7</kbd> 机动</span>
+            <span id="hint-maneuver"><kbd>1–7</kbd> 机动</span>
             <span><kbd>C</kbd> 镜头</span>
             <span><kbd>T</kbd> 目标</span>
             <span><kbd>H</kbd> 操作说明</span>
@@ -253,8 +253,8 @@
               </div>
               <div class="control-group">
                 <h3>战斗</h3>
-                <p><kbd>左键</kbd><span>30mm 机炮</span></p>
-                <p><kbd>R</kbd><kbd>右键</kbd><span>发射空空导弹（需锁定）</span></p>
+                <p><kbd>左键</kbd><span>开火；上帝模式按 1/2 切换机炮 / 火箭弹</span></p>
+                <p><kbd>R</kbd><kbd>右键</kbd><span>发射空空导弹；上帝模式右键改为自由视角</span></p>
                 <p><kbd>G</kbd><span>火箭弹（CCIP 落点）</span></p>
                 <p><kbd>X</kbd><span>热诱弹</span></p>
                 <p><kbd>T</kbd><span>切换空中目标</span></p>
@@ -264,7 +264,8 @@
                 <h3>辅助与特技机动</h3>
                 <p><kbd>Z</kbd><span>悬停模式：速度制动，W/S 升降，Ctrl 下降，Q/E 转向，再按恢复飞行</span></p>
                 <p><kbd>V</kbd><span>显示 / 隐藏世界坐标轴</span></p>
-                <p class="maneuver-list"><kbd>1</kbd><kbd>2</kbd><kbd>3</kbd><kbd>4</kbd><kbd>5</kbd><kbd>6</kbd><kbd>7</kbd><span>筋斗 / 因麦曼 / 破S / 横滚 / 急转规避 / 高悠悠 / 低悠悠</span></p>
+                <p><kbd>F</kbd><span>上帝模式：AI 自动狗斗 / 手动切换</span></p>
+                <p class="maneuver-list"><kbd>1</kbd><kbd>2</kbd><kbd>3</kbd><kbd>4</kbd><kbd>5</kbd><kbd>6</kbd><kbd>7</kbd><span>机动（上帝模式 1/2 为武器切换）</span></p>
                 <p><kbd>0</kbd><span>取消自动特技机动</span></p>
               </div>
             </div>
@@ -273,7 +274,7 @@
               <button id="btn-restart" class="btn ghost compact" type="button"><span class="btn-title">重新出击</span></button>
               <button id="btn-quit" class="btn ghost compact" type="button"><span class="btn-title">返回主菜单</span></button>
             </div>
-            <div class="dialog-note">训练提示：Space 为加力、Shift 为最大加力，共享 5 秒燃料，耗尽后需先松开再等待回充；自动特技机动需要足够的离地高度（破S 至少 1000 米），低空请谨慎使用。上帝模式中蓝方为我方、红方为敌方，滚轮可缩放。</div>
+            <div class="dialog-note">训练提示：Space 为加力、Shift 为最大加力，共享 5 秒燃料，耗尽后需先松开再等待回充；自动特技机动需要足够的离地高度（破S 至少 1000 米），低空请谨慎使用。上帝模式：右键拖动自由视角，滚轮缩放，1/2 切换机炮/火箭弹，F 切换 AI 自动狗斗。</div>
           </div>
         </section>
 
@@ -322,6 +323,13 @@
             <div><small>导弹</small><b id="god-enemy-missiles">--</b></div>
           </div>
         </div>
+        <div class="god-tools">
+          <div><span>视角</span><b id="god-camera-state">自动跟随</b></div>
+          <div><span>武器</span><b id="god-weapon-state">30mm 机炮</b></div>
+          <div><span>AI</span><b id="god-ai-state">手动</b></div>
+        </div>
+        <div class="god-best"><span>最佳机动</span><b id="god-suggestion">水平追击</b></div>
+        <div class="god-hintline">右键拖动自由视角 · 滚轮缩放 · R 导弹<br />1 机炮 · 2 火箭弹 · 左键开火 · F 自动狗斗</div>
       </section>
     </div>
     <script type="module" src="/src/main.js"></script>

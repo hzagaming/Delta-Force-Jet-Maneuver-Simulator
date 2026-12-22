@@ -10,6 +10,7 @@ import { Mission } from './mission.js';
 import { Wingman } from './wingman.js';
 import { CameraController } from './camera.js';
 import { GodTrails } from './trails.js';
+import { DogfightAssistant } from './dogfight.js';
 import { HUD } from '../ui/hud.js';
 import { UI } from '../ui/ui.js';
 import { MANEUVERS, PLAYER, PRACTICE, ENEMY } from './constants.js';
@@ -55,6 +56,14 @@ export class Game {
     this.scene = this.world.scene;
     this.camera = new THREE.PerspectiveCamera(62, window.innerWidth / window.innerHeight, 1.5, 45000);
     this.cameras = new CameraController(this.camera, this.world.terrainHeight);
+    this.godFreeLook = false;
+    this.godBackdrop = new THREE.Group();
+    this.godBackdrop.name = 'god-coordinate-space';
+    this.godBackdrop.visible = false;
+    this.scene.add(this.godBackdrop);
+    this._buildGodBackdrop();
+    this._godBackdropActive = false;
+    this._godTerrainHeight = null;
 
     this.sound = new SoundSystem();
     this.effects = new Effects(this.scene);
@@ -76,6 +85,7 @@ export class Game {
     this.weapons = new Weapons(this);
     this.mission = new Mission(this);
     this.wingman = new Wingman(this);
+    this.dogfight = new DogfightAssistant(this);
 
     // Menu showcase aircraft.
     this._mountShowcase();
@@ -104,6 +114,39 @@ export class Game {
     this.world.update(0, this.showcase.position);
     this.state = 'menu';
     this.ui.showMenu();
+  }
+
+  _buildGodBackdrop() {
+    const grid = new THREE.GridHelper(16000, 80, 0x607983, 0x26343a);
+    grid.material.transparent = true;
+    grid.material.opacity = 0.78;
+    grid.material.depthWrite = false;
+    this.godBackdrop.add(grid);
+    const axes = new THREE.AxesHelper(1800);
+    this.godBackdrop.add(axes);
+  }
+
+  _enterGodBackdrop() {
+    if (this._godBackdropActive) return;
+    this._godBackdropActive = true;
+    this._godTerrainHeight = this.world.terrainHeight;
+    this.world.terrainHeight = () => 0;
+    this.cameras.heightAt = () => 0;
+    this.weapons.heightAt = () => 0;
+    this.world.setBackdropVisible(false);
+    this.godBackdrop.visible = true;
+  }
+
+  _leaveGodBackdrop() {
+    if (!this._godBackdropActive) return;
+    this._godBackdropActive = false;
+    const heightAt = this._godTerrainHeight;
+    this.world.terrainHeight = heightAt;
+    this.cameras.heightAt = heightAt;
+    this.weapons.heightAt = heightAt;
+    this._godTerrainHeight = null;
+    this.world.setBackdropVisible(true);
+    this.godBackdrop.visible = false;
   }
 
   _mountShowcase() {
@@ -292,20 +335,41 @@ export class Game {
 
     if (this.state === 'playing') {
       const wheel = this.input.takeWheel();
-      if (this.mode === 'god' && this.cameras.mode === 'god' && wheel) this.cameras.zoomGod(wheel);
-      const controls = this.input.getFlightInput(dt);
+      const look = this.input.takeLook();
+      const godCamera = this.mode === 'god' && this.cameras.mode === 'god';
+      const freeLook = godCamera && this.input.isMouseButtonDown('right');
+      this.godFreeLook = freeLook;
+      this.cameras.setGodFreeLook(freeLook);
+      if (godCamera && freeLook && (look.x || look.y)) this.cameras.orbitGod(look.x, look.y);
+      if (godCamera && this.cameras.mode === 'god' && wheel) this.cameras.zoomGod(wheel);
+      if (this.mode === 'god' && this.input.wasPressed('KeyF')) this.dogfight.toggle();
+      else if (this.mode === 'god' && this.dogfight.enabled && this.input.hasFlightKeys()) this.dogfight.toggle();
+      this.dogfight.update(dt);
+      const autoDogfight = this.mode === 'god' && this.dogfight.enabled;
+      const controls = autoDogfight
+        ? (this.input.getFlightInput(dt, false), null)
+        : this.input.getFlightInput(dt, !freeLook);
       if (this.input.wasPressed('KeyC')) {
         this.cameras.cycleMode(this.mode === 'god' ? ['god', 'chase', 'cockpit'] : ['chase', 'cockpit']);
         this.player.setCockpitView(this.cameras.mode === 'cockpit');
       }
       let pendingNotice = null;
-      if (this.input.wasPressed('KeyZ') && this.player.toggleHover()) {
+      if (this.mode === 'god') {
+        if (this.input.wasPressed('Digit1') && this.weapons.setGodWeapon('cannon')) {
+          pendingNotice = '主武器：30mm 机炮。';
+        } else if (this.input.wasPressed('Digit2') && this.weapons.setGodWeapon('rocket')) {
+          pendingNotice = '主武器：火箭弹。';
+        }
+      }
+      if (!autoDogfight && this.input.wasPressed('KeyZ') && this.player.toggleHover()) {
         pendingNotice = this.player.hoverMode
           ? '悬停模式启动：速度制动并自动配平。W/S 升降，Ctrl 下降，Q/E 转向，Z 恢复飞行。'
           : '恢复飞行模式：推力恢复，保持当前航向。';
       }
-      if (this.input.wasPressed('Digit0')) this.player.cancelManeuver();
+      if (!autoDogfight && this.input.wasPressed('Digit0')) this.player.cancelManeuver();
       for (const maneuver of MANEUVERS) {
+        if (autoDogfight) break;
+        if (this.mode === 'god' && (maneuver.key === 'Digit1' || maneuver.key === 'Digit2')) continue;
         if (!this.input.wasPressed(maneuver.key)) continue;
         if (this._playerClearance() < maneuver.minClearance) {
           pendingNotice = `${maneuver.label} 至少需要 ${maneuver.minClearance} 米离地高度。`;
@@ -315,7 +379,8 @@ export class Game {
           pendingNotice = `自动机动：${maneuver.label}。按 0 取消自动控制。`;
         }
       }
-      this.player.update(dt, controls);
+      if (autoDogfight) this.dogfight.updateAutoFlight(dt);
+      else this.player.update(dt, controls);
       this._consumePlayerEvents();
       if (pendingNotice) this.ui.radio(pendingNotice);
       if (this.player.alive) this._checkWorldCollision();
@@ -349,7 +414,9 @@ export class Game {
     else this.cameras.updateFlight(dt, player, this.mode === 'god' ? this._godEnemy() : null);
     this.effects.update(dt, this.camera, this.renderer);
     this.world.update(dt, player.position);
-    if (this.mode === 'god' && this.state === 'playing') this.godTrails.update(dt, player, this._godEnemy());
+    if (this.mode === 'god' && this.state === 'playing') {
+      this.godTrails.update(dt, player, this._godEnemy());
+    }
   }
 
   _consumePlayerEvents() {
@@ -431,6 +498,7 @@ export class Game {
   }
 
   startMission(mode) {
+    this._leaveGodBackdrop();
     this.mode = mode === 'free' ? 'free' : mode === 'aim' ? 'aim' : mode === 'god' ? 'god' : 'combat';
     this.score = 0;
     this.elapsed = 0;
@@ -439,6 +507,7 @@ export class Game {
 
     this.effects.clear();
     this.weapons.reset();
+    this.dogfight.reset();
     const desiredLoadout = this.mode === 'god' ? 'f45a_air' : this.settings.aircraft;
     if (this.player.loadout.id !== desiredLoadout) {
       this.player.setLoadout(desiredLoadout);
@@ -447,6 +516,7 @@ export class Game {
     this.player.reset();
     this.playerTarget.alive = true;
     this.playerTarget.health = this.player.health;
+    if (this.mode === 'god') this._enterGodBackdrop();
     this.mission.start(this.mode);
     this.wingman.reset();
     this.wingman.show(this.mode !== 'aim' && this.mode !== 'god');
@@ -454,6 +524,8 @@ export class Game {
     this.weapons.autoSelectTarget();
 
     this.cameras.mode = this.mode === 'god' ? 'god' : 'chase';
+    this.godFreeLook = false;
+    this.cameras.setGodFreeLook(false);
     if (this.mode === 'god') this.cameras.resetGodView();
     this.cameras.snapFlight(this.player, this.mode === 'god' ? this._godEnemy() : null);
     this.player.setCockpitView(false);
@@ -475,8 +547,8 @@ export class Game {
       this.ui.banner('GUNNERY RANGE', '瞄准练习', '30mm 机炮 × 600 · 火箭弹 × 16 · T 切换靶标', 3200);
       this.ui.radio('靶场已就绪：30mm 机炮和 16 发火箭弹。清空靶标后自动补充。');
     } else if (this.mode === 'god') {
-      this.ui.banner('GOD VIEW', '上帝模式', '蓝方 F-45A · 红方 DF-07 · 1v1 狗斗 · C 切换镜头', 3600);
-      this.ui.radio('上帝模式启动：蓝色为我方尾焰与轨迹，红色为敌方；C 切换镜头。');
+      this.ui.banner('GOD VIEW', '上帝模式', '右键自由视角 · 1/2 切换武器 · F 自动狗斗 · C 切换镜头', 3600);
+      this.ui.radio('上帝模式启动：右键拖动自由视角，1/2 切换机炮/火箭弹，F 切换 AI 自动狗斗。');
     } else {
       this.ui.banner('FLIGHT ACADEMY', '机动教学', '按 1–7 演示机动，按 0 取消；其他时候可自由飞行', 3200);
       this.ui.radio('训练空域已开放：按 1–7 演示机动，按 Z 悬停。');
@@ -521,6 +593,10 @@ export class Game {
     this.playerTarget.alive = false;
     this.wingman.show(false);
     this.godTrails.setVisible(false);
+    this.dogfight.reset();
+    this.godFreeLook = false;
+    this.cameras.setGodFreeLook(false);
+    this._leaveGodBackdrop();
     this.state = 'menu';
     this.showcaseTime = 0;
     this.cameras.menuTime = 0;
@@ -533,6 +609,9 @@ export class Game {
 
   endMission(outcome) {
     if (this.state === 'victory' || this.state === 'defeat') return;
+    this._leaveGodBackdrop();
+    this.godFreeLook = false;
+    this.cameras.setGodFreeLook(false);
     this.state = outcome;
     this.input.enable(false);
     this.input.exitPointerLock();
@@ -557,6 +636,10 @@ export class Game {
   _checkWorldCollision() {
     if (!this.player.alive) return;
     const p = this.player.position;
+    if (this.mode === 'god') {
+      if (p.y < 10) p.y = 10;
+      return;
+    }
     const ground = Math.max(0, this.world.terrainHeight(p.x, p.z));
     if (p.y <= ground + 3 || Math.abs(p.x) > 14500 || Math.abs(p.z) > 14500) {
       this._playerLost('crash');

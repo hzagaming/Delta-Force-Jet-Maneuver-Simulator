@@ -74,6 +74,7 @@ export class Weapons {
     this.missileSide = 1;
     this.rocketSide = 1;
     this.flareIndex = 0;
+    this.godWeapon = 'cannon';
   }
 
   reset({ keepStats = false } = {}) {
@@ -103,6 +104,7 @@ export class Weapons {
     this.warnTimer = 0;
     this.incomingCount = 0;
     this.ccip = null;
+    this.godWeapon = 'cannon';
     if (!keepStats) this.stats = { shots: 0, hits: 0, rocketShots: 0, rocketHits: 0 };
   }
 
@@ -129,10 +131,14 @@ export class Weapons {
     const input = this.game.input;
 
     if (player.alive && allowInput) {
+      const godMode = this.game.mode === 'god';
       if (input.wasPressed('KeyT')) this.cycleTarget();
       this.updateLock(dt);
-      if (input.mouseDown(0) || input.mouseWasPressed(0)) this.tryFireGun();
-      if (input.wasPressed('KeyR') || input.mouseWasPressed(2)) this.tryFireMissile();
+      if (input.mouseDown(0) || input.mouseWasPressed(0)) {
+        if (godMode && this.godWeapon === 'rocket') this.tryFireRocket();
+        else this.tryFireGun();
+      }
+      if (input.wasPressed('KeyR') || (!godMode && input.mouseWasPressed(2))) this.tryFireMissile();
       if (input.isDown('KeyG')) this.tryFireRocket();
       if (input.wasPressed('KeyX')) this.releaseFlares();
       this.updateCCIP();
@@ -146,6 +152,13 @@ export class Weapons {
     this.updateRockets(dt);
     this.updateFlares(dt);
     this.updateIncomingWarning(dt);
+  }
+
+  setGodWeapon(weapon) {
+    if (weapon !== 'cannon' && weapon !== 'rocket') return false;
+    if (this.godWeapon === weapon) return false;
+    this.godWeapon = weapon;
+    return true;
   }
 
   isPracticeTarget(target) {

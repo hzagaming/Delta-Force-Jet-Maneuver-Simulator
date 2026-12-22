@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#050505" />
     <link rel="icon" type="image/svg+xml" href="../favicon.svg" />
-    <title>更新公告 · 三角洲行动 制空作战 | v1.0.7</title>
+    <title>更新公告 · 三角洲行动 制空作战 | v1.2.1</title>
     <style>
       :root {
         color-scheme: dark;
@@ -82,22 +82,23 @@
             <small>AIR MANEUVER LAB</small>
           </div>
         </div>
-        <div class="version">UNOFFICIAL FAN TRAINING SIM<br />v1.0.7</div>
+        <div class="version">UNOFFICIAL FAN TRAINING SIM<br />v1.2.1</div>
       </header>
 
       <p class="eyebrow">RELEASE NOTICE · 更新公告</p>
-      <h1>v1.0.7<em>上帝模式，蓝红狗斗</em></h1>
+      <h1>v1.2.1<em>坐标网格，自由视角</em></h1>
       <p class="lead">
-        主菜单新增「上帝模式」：F-45A 制空与 DF-07 的 1v1 狗斗 3D 战术视图，蓝方为我方、红方为敌方。
+        上帝模式升级为黑灰纯坐标网格背景；右键拖动自由视角、1/2 切换机炮与火箭弹，并加入最佳机动提示与 AI 自动狗斗。
       </p>
 
       <section class="panel" aria-labelledby="changes-title">
         <h2 id="changes-title">本次变更</h2>
         <ul>
-          <li><div><b>上帝模式</b><span>主菜单第四个模式：固定 F-45A 制空 vs DF-07 1v1 狗斗；玩家可操控，敌机被击落后重新进入，玩家在模式内不掉血。</span></div></li>
-          <li><div><b>敌我识别与轨迹</b><span>我方 / 友方蓝色尾焰、蓝色轨迹与朝向线；敌方红色尾焰、红色轨迹与朝向线。</span></div></li>
-          <li><div><b>实时战术面板</b><span>同时显示双方速度、航向、锁定状态与导弹数量；按 C 循环上帝 / 追尾 / 舱内镜头，滚轮缩放上帝镜头。</span></div></li>
-          <li><div><b>公告与文档</b><span>README、截图与更新公告同步至 v1.0.7。</span></div></li>
+          <li><div><b>纯坐标网格</b><span>上帝模式移除地形、天空、机场等场景对象，改为黑灰色坐标网格背景。</span></div></li>
+          <li><div><b>自由视角</b><span>按住右键拖动绕编队中心观察，松手返回自动跟随；面板与视角标签显示“自由视角”，滚轮缩放保留。</span></div></li>
+          <li><div><b>武器快捷键</b><span>1 选择 30mm 机炮、2 选择火箭弹，左键发射当前武器；右键在上帝模式改为自由视角，导弹仍按 R。</span></div></li>
+          <li><div><b>最佳机动与 AI</b><span>面板实时给出急转规避 / 高悠悠 / 低悠悠建议；F 开启 AI 自动狗斗，飞行键可立即接管。</span></div></li>
+          <li><div><b>公告与文档</b><span>README、截图与更新公告同步至 v1.2.1。</span></div></li>
         </ul>
       </section>
 
@@ -117,9 +118,9 @@
       </div>
 
       <footer>
-        原有三模式、目标靶场、30mm 机炮 + 16 发火箭弹、5 秒加力、悬停与 7 种自动机动均保持不变。<br />
-        上帝模式新增蓝红敌我尾焰与轨迹、双方实时数据、C 镜头循环与滚轮缩放。<br />
-        新增的模型测试台位于 <a href="../lab.html">lab.html</a>。<br />
+        原有模式、目标靶场、30mm 机炮 + 16 发火箭弹、5 秒加力、悬停与 7 种自动机动均保持不变。<br />
+        上帝模式：右键拖动自由视角，1 机炮 / 2 火箭弹，左键随当前武器开火，R 导弹，F 切换 AI 自动狗斗。<br />
+        模型测试台位于 <a href="../lab.html">lab.html</a>。<br />
         非官方粉丝向项目，与腾讯、Team Jade 及《三角洲行动》官方无关。代码与 F-45A 同人模型采用 MIT；DF-07 模型为 CC-BY 3.0。
       </footer>
     </main>

@@ -759,6 +759,22 @@ kbd {
 .god-stats b[data-state="locking"] { color: var(--cyan); }
 .god-stats b[data-state="none"] { color: var(--muted); }
 
+.god-tools {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 7px;
+  margin-top: 13px;
+  padding-top: 10px;
+  border-top: 1px solid rgba(196, 230, 232, 0.1);
+}
+.god-tools div { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.god-tools span { color: var(--dim); font-size: 9px; letter-spacing: .12em; }
+.god-tools b { color: var(--ink); font-size: 12px; font-weight: 600; white-space: nowrap; }
+.god-best { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin-top: 8px; padding-top: 8px; border-top: 1px solid rgba(196, 230, 232, 0.1); }
+.god-best span { color: var(--dim); font-size: 9px; letter-spacing: .12em; }
+.god-best b { color: var(--cyan); font-size: 13px; font-weight: 600; text-align: right; }
+.god-hintline { margin-top: 7px; color: var(--dim); font-size: 9px; line-height: 1.55; letter-spacing: .03em; }
+
 #flight-hud.god-mode .mission-panel { display: none; }
 
 .panel-cap {

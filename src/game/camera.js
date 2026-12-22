@@ -22,6 +22,9 @@ export class CameraController {
     this.deathTime = 0;
     this.shakeSeed = Math.random() * 100;
     this.godZoom = 1;
+    this.godYaw = 0;
+    this.godPitch = 0;
+    this.godFreeLook = false;
     this.godSide = new THREE.Vector3(1, 0, 0);
     this._godSideReady = false;
     this._snapNext = true;
@@ -57,7 +60,19 @@ export class CameraController {
 
   resetGodView() {
     this.godZoom = 1;
+    this.godYaw = 0;
+    this.godPitch = 0;
+    this.godFreeLook = false;
     this._godSideReady = false;
+  }
+
+  orbitGod(dx, dy) {
+    this.godYaw = clamp(this.godYaw - dx * 0.0042, -Math.PI * 1.5, Math.PI * 1.5);
+    this.godPitch = clamp(this.godPitch + dy * 0.003, -0.75, 1.05);
+  }
+
+  setGodFreeLook(active) {
+    this.godFreeLook = active;
   }
 
   _computeGodTarget(player, enemy) {
@@ -65,7 +80,7 @@ export class CameraController {
     if (enemy) _lookAt.add(enemy.position).multiplyScalar(0.5);
     const separation = enemy ? player.position.distanceTo(enemy.position) : 0;
     const distance = clamp(clamp(separation * 1.0, 55, 760) * this.godZoom, 35, 1300);
-    const elevation = 0.46;
+    const elevation = clamp(0.46 + this.godPitch, -0.4, 1.35);
     const horizontal = Math.cos(elevation);
     const vertical = Math.sin(elevation);
 
@@ -86,8 +101,8 @@ export class CameraController {
       _godPerp.negate();
     }
     this.godSide.copy(_godPerp);
-    const sway = Math.sin(this.time * 0.24) * 0.18;
-    _godPerp.applyAxisAngle(WORLD_UP, sway);
+    const sway = this.godFreeLook ? 0 : Math.sin(this.time * 0.24) * 0.18;
+    _godPerp.applyAxisAngle(WORLD_UP, this.godYaw + sway);
 
     _desiredPos.set(
       _lookAt.x + _godPerp.x * distance * horizontal,
@@ -129,6 +144,11 @@ export class CameraController {
     this.time += dt;
     if (this.mode === 'god') {
       if (this._snapNext) this.snapFlight(player, enemy);
+      if (!this.godFreeLook) {
+        const decay = Math.exp(-5.5 * dt);
+        this.godYaw *= decay;
+        this.godPitch *= decay;
+      }
       this._computeGodTarget(player, enemy);
       this.camera.position.copy(_desiredPos);
       this.camera.quaternion.slerp(_targetQuat, 1 - Math.exp(-7 * dt));
