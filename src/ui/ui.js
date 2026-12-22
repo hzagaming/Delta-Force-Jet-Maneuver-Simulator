@@ -21,6 +21,8 @@ export class UI {
     this.bannerTimer = null;
     this.settingsOpen = false;
     this.settingsTab = 'controls';
+    this.settingsQuery = '';
+    this.settingSearchIndex = new Map();
     this.settingsControls = new Map();
     this.settingsTabButtons = new Map();
     this.settingsPanels = new Map();
@@ -41,12 +43,12 @@ export class UI {
       'btn-combat', 'btn-free', 'btn-aim', 'btn-god', 'btn-resume', 'btn-restart',
       'btn-quit', 'btn-again', 'btn-result-menu', 'cockpit-layer',
       'btn-settings', 'btn-settings-close', 'btn-settings-done', 'btn-settings-reset',
-      'btn-pause-settings', 'screen-settings', 'settings-tabs', 'settings-content', 'settings-summary',
+      'btn-pause-settings', 'screen-settings', 'settings-tabs', 'settings-content', 'settings-summary', 'settings-sub', 'settings-search', 'settings-empty',
       'special-status', 'special-title', 'special-sub',
       'spec-aircraft', 'spec-weapon', 'spec-enemy',
       'god-panel', 'god-friend-speed', 'god-friend-heading', 'god-friend-lock', 'god-friend-missiles',
       'god-enemy-speed', 'god-enemy-heading', 'god-enemy-lock', 'god-enemy-missiles',
-      'god-camera-state', 'god-weapon-state', 'god-ai-state', 'god-suggestion', 'hint-maneuver',
+      'god-camera-state', 'god-weapon-state', 'god-ai-state', 'god-backdrop-state', 'god-suggestion', 'hint-maneuver',
     ];
     for (const id of ids) this.dom[id] = document.getElementById(id);
     this.resultCard = document.querySelector('.result-card');
@@ -69,6 +71,11 @@ export class UI {
     this._buildSettings();
     this._buildTutorial();
     this._updateSettingsUI();
+    const search = this.dom['settings-search'];
+    if (search) {
+      search.placeholder = `搜索 ${SETTING_DEFS.length} 项参数…`;
+      search.addEventListener('input', (event) => this._filterSettings(event.target.value));
+    }
 
     const settingsScreen = this.dom['screen-settings'];
     settingsScreen?.addEventListener('click', (event) => {
@@ -88,6 +95,20 @@ export class UI {
     if (!tabs || !content) return;
     tabs.innerHTML = '';
     content.innerHTML = '';
+    this.settingSearchIndex = new Map(SETTING_DEFS.map((def) => {
+      const tab = SETTINGS_TABS.find((item) => item.id === def.tab)?.label || '';
+      const options = (def.options || []).map((option) => option.label).join(' ');
+      return [def.key, `${def.label} ${def.hint || ''} ${def.group || ''} ${tab} ${def.key} ${options}`.toLowerCase()];
+    }));
+    const empty = document.createElement('div');
+    empty.id = 'settings-empty';
+    empty.className = 'settings-empty hidden';
+    empty.textContent = '没有匹配的参数 · 清空搜索查看全部';
+    content.appendChild(empty);
+    this.dom['settings-empty'] = empty;
+    if (this.dom['settings-sub']) {
+      this.dom['settings-sub'].textContent = `${SETTINGS_TABS.length} 类 · ${SETTING_DEFS.length} 项参数 · 即时生效并自动保存`;
+    }
     for (const tab of SETTINGS_TABS) {
       const button = document.createElement('button');
       button.type = 'button';
@@ -204,6 +225,31 @@ export class UI {
       }
       field.appendChild(input);
       this.settingsControls.set(def.key, { def, input, value });
+    } else if (def.type === 'select') {
+      const input = document.createElement('select');
+      input.className = 'settings-select';
+      input.setAttribute('aria-label', def.label);
+      for (const option of def.options || []) {
+        const item = document.createElement('option');
+        item.value = option.value;
+        item.textContent = option.label;
+        input.appendChild(item);
+      }
+      input.addEventListener('change', () => this.game.setSetting(def.key, input.value));
+      field.appendChild(input);
+      this.settingsControls.set(def.key, { def, input, value });
+    } else if (def.type === 'color') {
+      const input = document.createElement('input');
+      input.type = 'color';
+      input.className = 'settings-color';
+      input.value = String(this.game.settings[def.key] || '#ffffff');
+      input.setAttribute('aria-label', def.label);
+      input.addEventListener('input', () => {
+        this.game.setSetting(def.key, input.value);
+        value.textContent = this._formatSettingValue(def, input.value);
+      });
+      field.appendChild(input);
+      this.settingsControls.set(def.key, { def, input, value });
     } else if (def.type === 'aircraft') {
       const input = document.createElement('select');
       input.className = 'settings-select';
@@ -218,11 +264,14 @@ export class UI {
       field.appendChild(input);
       this.settingsControls.set(def.key, { def, input, value });
     }
+    const control = this.settingsControls.get(def.key);
+    if (control) control.field = field;
     return field;
   }
 
   _formatSettingValue(def, value) {
     if (def.type === 'toggle') return value ? '开启' : '关闭';
+    if (def.type === 'color') return String(value || '').toUpperCase();
     if (def.type === 'range') {
       const step = def.step ?? 1;
       const decimals = step < 0.1 ? 2 : step < 1 ? 1 : 0;
@@ -243,6 +292,34 @@ export class UI {
     for (const [id, panel] of this.settingsPanels) {
       panel.classList.toggle('active', id === tabId);
     }
+    if (this.dom['settings-content']) this.dom['settings-content'].scrollTop = 0;
+  }
+
+  _filterSettings(query = '') {
+    const q = String(query).trim().toLowerCase();
+    this.settingsQuery = q;
+    const counts = {};
+    for (const [key, control] of this.settingsControls) {
+      const match = !q || (this.settingSearchIndex.get(key) || '').includes(q);
+      control.field?.classList.toggle('filtered-out', !match);
+      if (match) counts[control.def.tab] = (counts[control.def.tab] || 0) + 1;
+    }
+    let total = 0;
+    let firstTab = null;
+    for (const [tabId, button] of this.settingsTabButtons) {
+      const count = counts[tabId] || 0;
+      total += count;
+      button.classList.toggle('filtered-out', Boolean(q) && count === 0);
+      const panel = this.settingsPanels.get(tabId);
+      if (!panel) continue;
+      for (const group of panel.querySelectorAll('.settings-group')) {
+        const has = [...group.querySelectorAll('.setting-field')].some((field) => !field.classList.contains('filtered-out'));
+        group.classList.toggle('filtered-out', Boolean(q) && !has);
+      }
+      if (q && count > 0 && !firstTab) firstTab = tabId;
+    }
+    this.dom['settings-empty']?.classList.toggle('hidden', !q || total > 0);
+    if (q && total > 0 && firstTab && !counts[this.settingsTab]) this._showSettingsTab(firstTab);
   }
 
   _refreshSettingsUI() {
@@ -261,6 +338,11 @@ export class UI {
         input.querySelectorAll('button').forEach((button) => {
           button.classList.toggle('active', button.dataset.value === current);
         });
+      } else if (def.type === 'select') {
+        input.value = current;
+      } else if (def.type === 'color') {
+        input.value = String(current).toLowerCase();
+        value.textContent = this._formatSettingValue(def, current);
       } else if (def.type === 'aircraft') {
         input.value = current;
         const locked = this.game.state !== 'menu';
@@ -281,6 +363,11 @@ export class UI {
   closeSettings() {
     if (!this.settingsOpen) return;
     this.settingsOpen = false;
+    const search = this.dom['settings-search'];
+    if (search?.value) {
+      search.value = '';
+      this._filterSettings('');
+    }
     this.dom['screen-settings']?.classList.add('hidden');
   }
 
@@ -313,7 +400,20 @@ export class UI {
   }
 
   _updateSettingsUI() {
-    const loadout = PLAYER_LOADOUTS[this.game.settings.aircraft];
+    const settings = this.game.settings;
+    const hud = this.dom['flight-hud'];
+    if (hud) {
+      hud.classList.toggle('hide-mission', !settings.hudMissionPanel);
+      hud.classList.toggle('hide-weapons', !settings.hudWeaponPanel);
+      hud.classList.toggle('hide-keys', !settings.hudKeyHints);
+      hud.classList.toggle('hide-stats', !settings.hudTopStats);
+    }
+    const godPanel = this.dom['god-panel'];
+    if (godPanel) {
+      godPanel.style.setProperty('--ally-color', settings.allyColor);
+      godPanel.style.setProperty('--enemy-color', settings.enemyColor);
+    }
+    const loadout = PLAYER_LOADOUTS[settings.aircraft];
     if (!loadout) return;
     if (this.dom['spec-aircraft']) this.dom['spec-aircraft'].textContent = loadout.name;
     const fullWeapons = [
@@ -382,7 +482,7 @@ export class UI {
     } else if (godMode) {
       this.dom['mission-title'].textContent = '上帝模式';
       this.dom['mission-mode-chip'].textContent = 'GOD VIEW';
-      this.dom['mission-note'].textContent = '1v1 狗斗：纯坐标网格背景；右键拖动自由视角，1/2 切换武器，F 切换 AI 自动狗斗，C 循环镜头。';
+      this.dom['mission-note'].textContent = '1v1 狗斗：B 切换地形/纯坐标轴背景；右键拖动自由视角，1/2 切换武器，F 切换 AI 自动狗斗，C 循环镜头。';
     } else {
       this.dom['mission-title'].textContent = '机动教学';
       this.dom['mission-mode-chip'].textContent = 'TRAINING';
@@ -692,6 +792,7 @@ export class UI {
     set('god-weapon-state', this.game.weapons.godWeapon === 'rocket' ? '火箭弹' : '30mm 机炮');
     const assistant = this.game.dogfight;
     set('god-ai-state', assistant?.enabled ? '自动狗斗' : '手动');
+    set('god-backdrop-state', this.game.settings.godBackdrop === 'world' ? '地形' : '坐标轴');
     const maneuver = this.game.player.maneuver;
     const suggestion = maneuver
       ? `执行中 · ${maneuver.label}`

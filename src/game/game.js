@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { createWorld } from './world.js';
-import { createJetModel, animateJetModel, disposeModel } from './models.js';
+import { createJetModel, animateJetModel, disposeModel, setJetFlamePalette } from './models.js';
 import { Input } from './input.js';
 import { SoundSystem } from './audio.js';
 import { Effects } from './effects.js';
@@ -15,7 +15,7 @@ import { HUD } from '../ui/hud.js';
 import { UI } from '../ui/ui.js';
 import { MANEUVERS, PLAYER, PRACTICE, ENEMY } from './constants.js';
 import { PLAYER_LOADOUTS, getPlayerLoadout } from './fleet.js';
-import { DEFAULT_SETTINGS, SETTINGS_BY_KEY, normalizeSettingValue, sanitizeSettings } from './settings.js';
+import { DEFAULT_SETTINGS, SETTINGS_BY_KEY, WORLD_THEMES, normalizeSettingValue, sanitizeSettings } from './settings.js';
 
 const SETTINGS_KEY = 'df-jet-maneuver-settings-v2';
 const SHOWCASE_CENTER = new THREE.Vector3(1500, 0, 2100);
@@ -62,6 +62,7 @@ export class Game {
     this.godBackdrop.name = 'god-coordinate-space';
     this.godBackdrop.visible = false;
     this.scene.add(this.godBackdrop);
+    this._gridColorHex = null;
     this._buildGodBackdrop();
     this._godBackdropActive = false;
     this._godTerrainHeight = null;
@@ -118,25 +119,60 @@ export class Game {
   }
 
   _buildGodBackdrop() {
-    const grid = new THREE.GridHelper(16000, 80, 0x607983, 0x26343a);
+    this.godAxes = new THREE.AxesHelper(1800);
+    this.godBackdrop.add(this.godAxes);
+    this._applyGridColor(true);
+  }
+
+  _applyGridColor(force = false) {
+    const color = this.settings.gridColor;
+    if (!force && this._gridColorHex === color && this.godGrid) {
+      this.godGrid.material.opacity = this.settings.gridOpacity;
+      return;
+    }
+    const old = this.godGrid;
+    if (old) {
+      this.godBackdrop.remove(old);
+      old.geometry.dispose();
+      old.material.dispose();
+    }
+    const base = new THREE.Color(color);
+    const shade = base.clone().multiplyScalar(0.36);
+    const grid = new THREE.GridHelper(16000, 80, base, shade);
     grid.material.transparent = true;
-    grid.material.opacity = 0.78;
+    grid.material.opacity = this.settings.gridOpacity;
     grid.material.depthWrite = false;
     this.godGrid = grid;
     this.godBackdrop.add(grid);
-    const axes = new THREE.AxesHelper(1800);
-    this.godBackdrop.add(axes);
+    this._gridColorHex = color;
   }
 
   _enterGodBackdrop() {
-    if (this._godBackdropActive) return;
-    this._godBackdropActive = true;
-    this._godTerrainHeight = this.world.terrainHeight;
-    this.world.terrainHeight = () => 0;
-    this.cameras.heightAt = () => 0;
-    this.weapons.heightAt = () => 0;
-    this.world.setBackdropVisible(false);
-    this.godBackdrop.visible = true;
+    if (!this._godBackdropActive) {
+      this._godBackdropActive = true;
+      this._godTerrainHeight = this.world.terrainHeight;
+    }
+    this._applyGodBackdrop();
+  }
+
+  _applyGodBackdrop() {
+    if (!this._godBackdropActive) return;
+    const grid = this.settings.godBackdrop !== 'world';
+    const heightAt = grid ? () => 0 : this._godTerrainHeight;
+    this.world.terrainHeight = heightAt;
+    this.cameras.heightAt = heightAt;
+    this.weapons.heightAt = heightAt;
+    this.world.setBackdropVisible(!grid);
+    this.godBackdrop.visible = grid;
+    if (!grid) {
+      const lift = (object) => {
+        if (!object?.position) return;
+        const ground = Math.max(0, heightAt(object.position.x, object.position.z));
+        if (object.position.y < ground + 30) object.position.y = ground + 30;
+      };
+      lift(this.player);
+      for (const enemy of this.mission.enemyJets) lift(enemy);
+    }
   }
 
   _leaveGodBackdrop() {
@@ -171,6 +207,7 @@ export class Game {
       position: this.showcaseGroup.position,
       forward: new THREE.Vector3(0, 0, -1),
     };
+    this._applyTeamColors();
   }
 
   _loadSettings() {
@@ -197,6 +234,11 @@ export class Game {
       gravityScale: s.gravityScale,
       engineSpool: s.engineSpool,
       controlResponse: s.controlResponse,
+      pitchResponse: s.pitchResponse,
+      rollResponse: s.rollResponse,
+      yawResponse: s.yawResponse,
+      transonicDrag: s.transonicDrag,
+      stallSeverity: s.stallSeverity,
       afterburnerSeconds: s.afterburnerSeconds,
       afterburnerRecharge: s.afterburnerRecharge,
     };
@@ -239,8 +281,30 @@ export class Game {
       this.sound.setMuted(s.muted);
       this.sound.setMasterVolume(s.masterVolume / 100);
     }
-    if (this.godGrid) this.godGrid.material.opacity = s.gridOpacity;
+    this._applyGridColor();
+    if (this.world) {
+      this.world.setTheme?.(WORLD_THEMES[s.worldTheme] || WORLD_THEMES.valley);
+      this.world.setColors?.({ terrain: s.terrainTint, water: s.waterColor, cloud: s.cloudTint });
+      this.world.setGodBackground?.(s.gridBackground);
+    }
+    this._applyTeamColors();
+    if (this._godBackdropActive) this._applyGodBackdrop();
     this._applyAxesVisibility?.();
+  }
+
+  _applyTeamColors() {
+    if (!this.player || !this.wingman || !this.mission) return;
+    const ally = { outer: new THREE.Color(this.settings.allyColor) };
+    const enemy = { outer: new THREE.Color(this.settings.enemyColor) };
+    if (this.player.parts) setJetFlamePalette(this.player.parts, ally);
+    if (this.wingman.model) setJetFlamePalette(this.wingman.model, ally);
+    if (this.showcaseParts) setJetFlamePalette(this.showcaseParts, ally);
+    for (const jet of this.mission.enemyJets) if (jet.model) setJetFlamePalette(jet.model, enemy);
+    this.godTrails?.setColors?.({ player: this.settings.allyColor, enemy: this.settings.enemyColor });
+  }
+
+  paintEnemyModel(model) {
+    setJetFlamePalette(model, { outer: new THREE.Color(this.settings.enemyColor) });
   }
 
   setSetting(key, value) {
@@ -253,6 +317,14 @@ export class Game {
     const next = normalizeSettingValue(def, value);
     if (next === undefined || this.settings[key] === next) return;
     this.settings[key] = next;
+    if (key === 'worldTheme') {
+      const theme = WORLD_THEMES[next];
+      for (const [colorKey, colorValue] of Object.entries(theme?.colors || {})) {
+        const colorDef = SETTINGS_BY_KEY[colorKey];
+        const normalized = normalizeSettingValue(colorDef, colorValue);
+        if (normalized !== undefined) this.settings[colorKey] = normalized;
+      }
+    }
     if (key === 'mouseFlight' && !next) this.input.exitPointerLock();
     if (key === 'godAutoDogfight' && this.mode === 'god') this.dogfight.enabled = next;
     this._saveSettings();
@@ -414,6 +486,11 @@ export class Game {
       if (godCamera && this.cameras.mode === 'god' && wheel) this.cameras.zoomGod(wheel);
       if (this.mode === 'god' && this.input.wasPressed('KeyF')) this.dogfight.toggle();
       else if (this.mode === 'god' && this.dogfight.enabled && this.input.hasFlightKeys()) this.dogfight.toggle();
+      if (this.mode === 'god' && this.input.wasPressed('KeyB')) {
+        const next = this.settings.godBackdrop === 'grid' ? 'world' : 'grid';
+        this.setSetting('godBackdrop', next);
+        this.ui.radio(`上帝模式背景：${next === 'grid' ? '纯坐标轴' : '地形世界'}。`);
+      }
       this.dogfight.update(dt);
       const autoDogfight = this.mode === 'god' && this.dogfight.enabled;
       const controls = autoDogfight
@@ -585,6 +662,7 @@ export class Game {
       this._applyAxesVisibility();
     }
     this.player.reset();
+    this._applyTeamColors();
     this.playerTarget.alive = true;
     this.playerTarget.health = this.player.health;
     if (this.mode === 'god') this._enterGodBackdrop();
@@ -618,8 +696,8 @@ export class Game {
       this.ui.banner('GUNNERY RANGE', '瞄准练习', '30mm 机炮 × 600 · 火箭弹 × 16 · T 切换靶标', 3200);
       this.ui.radio('靶场已就绪：30mm 机炮和 16 发火箭弹。清空靶标后自动补充。');
     } else if (this.mode === 'god') {
-      this.ui.banner('GOD VIEW', '上帝模式', '右键自由视角 · 1/2 切换武器 · F 自动狗斗 · C 切换镜头', 3600);
-      this.ui.radio('上帝模式启动：右键拖动自由视角，1/2 切换机炮/火箭弹，F 切换 AI 自动狗斗。');
+      this.ui.banner('GOD VIEW', '上帝模式', '右键自由视角 · 1/2 切换武器 · F 自动狗斗 · C 切换镜头 · B 地形/坐标轴', 3600);
+      this.ui.radio('上帝模式启动：右键拖动自由视角，1/2 切换机炮/火箭弹，F 切换 AI 自动狗斗，B 切换地形/纯坐标轴。');
     } else {
       this.ui.banner('FLIGHT ACADEMY', '机动教学', '按 1–7 演示机动，按 0 取消；其他时候可自由飞行', 3200);
       this.ui.radio('训练空域已开放：按 1–7 演示机动，按 Z 悬停。');
@@ -708,7 +786,9 @@ export class Game {
     if (!this.player.alive) return;
     const p = this.player.position;
     if (this.mode === 'god') {
-      if (p.y < 10) p.y = 10;
+      const ground = Math.max(0, this.world.terrainHeight(p.x, p.z));
+      const floor = ground + (this.settings.godBackdrop === 'world' ? 3 : 10);
+      if (p.y < floor) p.y = floor;
       return;
     }
     const ground = Math.max(0, this.world.terrainHeight(p.x, p.z));

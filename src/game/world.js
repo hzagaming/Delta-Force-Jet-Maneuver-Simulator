@@ -731,6 +731,27 @@ export function createWorld(renderer) {
     }
   }
 
+  const starPositions = new Float32Array(1400 * 3);
+  for (let i = 0; i < 1400; i++) {
+    const theta = Math.random() * Math.PI * 2;
+    const y = 0.04 + Math.random() * 0.96;
+    const r = Math.sqrt(Math.max(0, 1 - y * y));
+    const radius = 19000;
+    starPositions[i * 3] = Math.cos(theta) * r * radius;
+    starPositions[i * 3 + 1] = y * radius;
+    starPositions[i * 3 + 2] = Math.sin(theta) * r * radius;
+  }
+  const starsGeometry = new THREE.BufferGeometry();
+  starsGeometry.setAttribute('position', new THREE.BufferAttribute(starPositions, 3));
+  const stars = new THREE.Points(starsGeometry, new THREE.PointsMaterial({
+    color: 0xe7efff, size: 1.8, sizeAttenuation: false, transparent: true,
+    opacity: 0.86, depthWrite: false, fog: false,
+  }));
+  stars.name = 'stars';
+  stars.visible = false;
+  stars.frustumCulled = false;
+  scene.add(stars);
+
   const backdrop = new THREE.Group();
   backdrop.name = 'world-backdrop';
   for (const child of [...scene.children]) {
@@ -746,6 +767,46 @@ export function createWorld(renderer) {
     backdrop.visible = visible;
     scene.background = visible ? skyBackground : godBackground;
     scene.fog = visible ? skyFog : null;
+  };
+
+  const setTheme = (theme) => {
+    if (!theme) return;
+    const skyParams = theme.sky || {};
+    skyUniforms.turbidity.value = skyParams.turbidity ?? 4.2;
+    skyUniforms.rayleigh.value = skyParams.rayleigh ?? 1.6;
+    skyUniforms.mieCoefficient.value = skyParams.mieCoefficient ?? 0.0035;
+    skyUniforms.mieDirectionalG.value = skyParams.mieDirectionalG ?? 0.8;
+    sunDir.setFromSphericalCoords(
+      1,
+      THREE.MathUtils.degToRad(90 - (skyParams.elevation ?? 33)),
+      THREE.MathUtils.degToRad(skyParams.azimuth ?? 138),
+    );
+    skyUniforms.sunPosition.value.copy(sunDir);
+    sun.position.copy(sunDir).multiplyScalar(5000);
+    sun.color.set(theme.sun ?? '#ffebc8');
+    sun.intensity = theme.sunIntensity ?? 2.35;
+    hemi.color.set(theme.hemiSky ?? '#b9d5ff');
+    hemi.groundColor.set(theme.hemiGround ?? '#4d4431');
+    hemi.intensity = theme.hemiIntensity ?? 0.65;
+    scene.environmentIntensity = theme.environmentIntensity ?? 0.55;
+    skyBackground.set(theme.background ?? theme.fog ?? '#a7bfce');
+    skyFog.color.set(theme.fog ?? theme.background ?? '#a7bfce');
+    skyFog.density = theme.fogDensity ?? 0.000074;
+    sky.visible = theme.showSky !== false;
+    stars.visible = theme.showStars === true;
+    if (backdrop.visible) scene.background = skyBackground;
+    scene.fog = backdrop.visible ? skyFog : null;
+  };
+
+  const setColors = ({ terrain: terrainColor, water: waterColor, cloud: cloudColor } = {}) => {
+    if (terrainColor) terrainMaterial.color.set(terrainColor);
+    if (waterColor) waterMaterial.color.set(waterColor);
+    if (cloudColor) for (const sprite of cloudSprites) sprite.material.color.set(cloudColor);
+  };
+
+  const setGodBackground = (color) => {
+    godBackground.set(color);
+    if (!backdrop.visible) scene.background = godBackground;
   };
 
   const update = (dt, focusPosition) => {
@@ -773,6 +834,9 @@ export function createWorld(renderer) {
     cloudSprites,
     backdrop,
     setBackdropVisible,
+    setTheme,
+    setColors,
+    setGodBackground,
     update,
   };
 }

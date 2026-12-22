@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#050505" />
-    <meta name="description" content="三角洲行动全面战场 · 3D 战斗机机动模拟器：F-45A / DF-07、30mm 机炮与 16 发火箭弹、可调飞行物理与 42 项设置、上帝模式、瞄准练习靶场（非官方粉丝项目）" />
+    <meta name="description" content="三角洲行动全面战场 · 3D 战斗机机动模拟器：F-45A / DF-07、66 项可调设置、6 套场景主题与自定义配色、HUD 定制、上帝模式地形 / 纯坐标轴切换（非官方粉丝项目）" />
     <title>三角洲行动 · 全面战场 | 制空作战</title>
     <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
   </head>
@@ -51,7 +51,7 @@
                 <small>AIR MANEUVER LAB</small>
               </div>
             </div>
-            <div class="tag">UNOFFICIAL SIM <i></i> V1.3.0 <a class="tag-link" href="./announcement/index.html">公告</a><span class="tag-sep">·</span><a class="tag-link" href="./lab.html">模型测试</a></div>
+            <div class="tag">UNOFFICIAL SIM <i></i> V1.4.0 <a class="tag-link" href="./announcement/index.html">公告</a><span class="tag-sep">·</span><a class="tag-link" href="./lab.html">模型测试</a></div>
           </header>
 
           <div class="menu-main">
@@ -60,7 +60,7 @@
               <h1>制空<br /><em>作战</em></h1>
               <p class="lead">
                 驾驶 F-45A / DF-07 在沙洲山谷完成制空、对地压制与瞄准训练。
-                <br />30mm 机炮 · 16 发火箭弹 · 可调飞行物理 · 悬停与机动教学。
+                <br />30mm 机炮 · 16 发火箭弹 · 66 项设置 · 可自定义场景配色。
               </p>
 
               <div class="mode-actions">
@@ -212,30 +212,6 @@
           </div>
         </div>
 
-        <section id="screen-settings" class="screen overlay hidden" aria-labelledby="settings-title">
-          <div class="dialog settings-dialog" role="dialog" aria-modal="true">
-            <header class="settings-head">
-              <div>
-                <div class="dialog-kick">SYSTEM CONFIG</div>
-                <h2 id="settings-title">设置</h2>
-                <p class="settings-sub">6 类 · 42 项参数 · 即时生效并自动保存</p>
-              </div>
-              <button id="btn-settings-close" class="settings-close" type="button" aria-label="关闭设置">×</button>
-            </header>
-            <div class="settings-body">
-              <nav class="settings-tabs" id="settings-tabs" aria-label="设置分类"></nav>
-              <div class="settings-content" id="settings-content"></div>
-            </div>
-            <footer class="settings-foot">
-              <span id="settings-note">飞行物理、镜头、画面与音效均可调；按“恢复默认”回到出厂参数。</span>
-              <div class="settings-actions">
-                <button id="btn-settings-reset" class="settings-action" type="button">恢复默认</button>
-                <button id="btn-settings-done" class="btn primary compact" type="button"><span class="btn-title">完成</span></button>
-              </div>
-            </footer>
-          </div>
-        </section>
-
         <section id="screen-pause" class="screen overlay hidden">
           <div class="dialog pause-card">
             <div class="dialog-kick">FLIGHT DEBRIEF</div>
@@ -265,6 +241,7 @@
                 <p><kbd>Z</kbd><span>悬停模式：速度制动，W/S 升降，Ctrl 下降，Q/E 转向，再按恢复飞行</span></p>
                 <p><kbd>V</kbd><span>显示 / 隐藏世界坐标轴</span></p>
                 <p><kbd>F</kbd><span>上帝模式：AI 自动狗斗 / 手动切换</span></p>
+                <p><kbd>B</kbd><span>上帝模式：地形世界 / 纯坐标轴背景切换</span></p>
                 <p class="maneuver-list"><kbd>1</kbd><kbd>2</kbd><kbd>3</kbd><kbd>4</kbd><kbd>5</kbd><kbd>6</kbd><kbd>7</kbd><span>机动（上帝模式 1/2 为武器切换）</span></p>
                 <p><kbd>0</kbd><span>取消自动特技机动</span></p>
               </div>
@@ -275,7 +252,7 @@
               <button id="btn-restart" class="btn ghost compact" type="button"><span class="btn-title">重新出击</span></button>
               <button id="btn-quit" class="btn ghost compact" type="button"><span class="btn-title">返回主菜单</span></button>
             </div>
-            <div class="dialog-note">训练提示：Space 为加力、Shift 为最大加力，共享加力燃料（可在设置中调整），耗尽后需先松开再等待回充；自动特技机动需要足够的离地高度（破S 至少 1000 米），低空请谨慎使用。上帝模式：右键拖动自由视角，滚轮缩放，1/2 切换机炮/火箭弹，F 切换 AI 自动狗斗。</div>
+            <div class="dialog-note">训练提示：Space 为加力、Shift 为最大加力，共享加力燃料（可在设置中调整），耗尽后需先松开再等待回充；自动特技机动需要足够的离地高度（破S 至少 1000 米），低空请谨慎使用。上帝模式：右键拖动自由视角，滚轮缩放，1/2 切换机炮/火箭弹，F 切换 AI 自动狗斗，B 切换地形/纯坐标轴背景。</div>
           </div>
         </section>
 
@@ -300,6 +277,33 @@
           </div>
         </section>
       </div>
+
+        <section id="screen-settings" class="screen overlay hidden" aria-labelledby="settings-title">
+          <div class="dialog settings-dialog" role="dialog" aria-modal="true">
+            <header class="settings-head">
+              <div>
+                <div class="dialog-kick">SYSTEM CONFIG</div>
+                <h2 id="settings-title">设置</h2>
+                <p class="settings-sub" id="settings-sub">7 类 · 66 项参数 · 即时生效并自动保存</p>
+              </div>
+              <div class="settings-head-actions">
+                <input id="settings-search" class="settings-search" type="search" placeholder="搜索参数…" autocomplete="off" spellcheck="false" aria-label="搜索设置参数" />
+                <button id="btn-settings-close" class="settings-close" type="button" aria-label="关闭设置">×</button>
+              </div>
+            </header>
+            <div class="settings-body">
+              <nav class="settings-tabs" id="settings-tabs" aria-label="设置分类"></nav>
+              <div class="settings-content" id="settings-content"></div>
+            </div>
+            <footer class="settings-foot">
+              <span id="settings-note">物理、镜头、场景配色、HUD 与音效均可调；按“恢复默认”回到出厂参数。</span>
+              <div class="settings-actions">
+                <button id="btn-settings-reset" class="settings-action" type="button">恢复默认</button>
+                <button id="btn-settings-done" class="btn primary compact" type="button"><span class="btn-title">完成</span></button>
+              </div>
+            </footer>
+          </div>
+        </section>
 
       <section id="god-panel" class="god-panel hidden" aria-label="上帝模式实时数据">
         <div class="god-head">
@@ -328,9 +332,10 @@
           <div><span>视角</span><b id="god-camera-state">自动跟随</b></div>
           <div><span>武器</span><b id="god-weapon-state">30mm 机炮</b></div>
           <div><span>AI</span><b id="god-ai-state">手动</b></div>
+          <div><span>背景</span><b id="god-backdrop-state">坐标轴</b></div>
         </div>
         <div class="god-best"><span>最佳机动</span><b id="god-suggestion">水平追击</b></div>
-        <div class="god-hintline">右键拖动自由视角 · 滚轮缩放 · R 导弹<br />1 机炮 · 2 火箭弹 · 左键开火 · F 自动狗斗</div>
+        <div class="god-hintline">右键拖动自由视角 · 滚轮缩放 · R 导弹<br />1 机炮 · 2 火箭弹 · 左键开火 · F 自动狗斗 · B 地形/坐标轴</div>
       </section>
     </div>
     <script type="module" src="/src/main.js"></script>

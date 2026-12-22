@@ -80,16 +80,21 @@ export class HUD {
     ctx.fillStyle = vignette;
     ctx.fillRect(0, 0, w, h);
 
-    this._drawLadder(ctx, player, cx, cy, s);
-    this._drawTapes(ctx, player, cx, cy, s);
-    this._drawHeading(ctx, player, cx, s);
-    this._drawRadar(ctx, game, s, h);
-    this._drawTargets(ctx, game, camera, cx, cy, s, w, h);
+    const settings = game.settings;
+    if (settings.hudLadder) this._drawLadder(ctx, player, cx, cy, s);
+    if (settings.hudTapes) {
+      this._drawTapes(ctx, player, cx, cy, s);
+      this._drawHeading(ctx, player, cx, s);
+    }
+    if (settings.hudRadar) this._drawRadar(ctx, game, s, h);
+    if (settings.hudTargets) this._drawTargets(ctx, game, camera, cx, cy, s, w, h);
     this._drawLowerCentre(ctx, player, cx, h, s);
-    this._drawReticle(ctx, player, weapons, cx, cy, s);
-    this._drawCCIP(ctx, game, camera, s, w, h);
-    if (player.alive) this._drawWarnings(ctx, game, cx, cy, s);
-    this._drawLockStatus(ctx, weapons, cx, cy, s);
+    if (settings.hudReticle) {
+      this._drawReticle(ctx, player, weapons, cx, cy, s);
+      this._drawCCIP(ctx, game, camera, s, w, h);
+    }
+    if (settings.hudWarnings && player.alive) this._drawWarnings(ctx, game, cx, cy, s);
+    if (settings.hudReticle) this._drawLockStatus(ctx, weapons, cx, cy, s);
     if (game.settings.mouseFlight && !game.input.mouseLocked && player.alive) {
       this._drawMouseHint(ctx, cx, cy, s);
     }

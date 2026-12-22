@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#050505" />
     <link rel="icon" type="image/svg+xml" href="../favicon.svg" />
-    <title>更新公告 · 三角洲行动 制空作战 | v1.3.0</title>
+    <title>更新公告 · 三角洲行动 制空作战 | v1.4.0</title>
     <style>
       :root {
         color-scheme: dark;
@@ -104,14 +104,15 @@
             <small>AIR MANEUVER LAB</small>
           </div>
         </div>
-        <div class="version">UNOFFICIAL FAN TRAINING SIM<br />v1.3.0</div>
+        <div class="version">UNOFFICIAL FAN TRAINING SIM<br />v1.4.0</div>
       </header>
 
       <div class="announcement-layout">
         <aside class="updates-rail" aria-label="更新栏">
           <div class="rail-cap">UPDATE LOG <span>更新栏</span></div>
           <nav class="updates-list">
-            <a class="update-link current active" href="#v1.3.0"><span class="update-version">v1.3.0 <i>NEW</i></span><span class="update-name">物理调校，全参数设置</span></a>
+            <a class="update-link current active" href="#v1.4.0"><span class="update-version">v1.4.0 <i>NEW</i></span><span class="update-name">场景自由，操控进阶</span></a>
+            <a class="update-link" href="#v1.3.0"><span class="update-version">v1.3.0</span><span class="update-name">物理调校，全参数设置</span></a>
             <a class="update-link" href="#v1.2.1"><span class="update-version">v1.2.1</span><span class="update-name">坐标网格，自由视角</span></a>
             <a class="update-link" href="#v1.0.7"><span class="update-version">v1.0.7</span><span class="update-name">上帝模式，蓝红狗斗</span></a>
             <a class="update-link" href="#v1.0.6"><span class="update-version">v1.0.6</span><span class="update-name">世界坐标，场景测试台</span></a>
@@ -121,19 +122,20 @@
         </aside>
 
         <div class="releases">
-          <article class="release" id="v1.3.0">
+          <article class="release" id="v1.4.0">
             <p class="eyebrow">RELEASE NOTICE · 更新公告</p>
-            <h1>v1.3.0<em>物理调校，全参数设置</em></h1>
+            <h1>v1.4.0<em>场景自由，操控进阶</em></h1>
             <p class="lead">
-              整体飞行物理与战斗机操控继续优化；42 项可调参数集中进黑白设置弹窗，主菜单与暂停菜单都能打开。历次更新公告保留在更新栏。
+              飞行物理与战斗机操控继续细化；设置扩展到 7 类 66 项，新增 6 套场景主题、7 项自定义颜色、10 项 HUD 显隐与上帝模式地形 / 纯坐标轴切换。
             </p>
             <section class="panel">
               <h2>本次变更</h2>
               <ul>
-                <li><div><b>飞行物理</b><span>加入发动机与加力响应延迟（spool）、操纵响应与更细腻的能量损失；推力、加力、阻力、重力、失速速度、最大过载、俯仰 / 滚转 / 偏航均可调。</span></div></li>
-                <li><div><b>战斗机操控</b><span>最大 G、操纵响应、油门变化率、加力燃料时长与回充、敌机速度 / 转弯率 / 导弹间隔独立可调。</span></div></li>
-                <li><div><b>设置弹窗</b><span>操控、飞行物理、镜头、画面、音效、机型与模式 6 类共 42 项参数；即时生效、自动保存、支持恢复默认，主菜单与暂停菜单均可打开。</span></div></li>
-                <li><div><b>版本与公告</b><span>v1.0.4–v1.2.1 的历次更新公告全部保留在更新栏；README、截图同步至 v1.3.0。</span></div></li>
+                <li><div><b>飞行物理</b><span>新增跨音速阻力、失速下坠强度与独立俯仰 / 滚转 / 偏航响应；原有推力、加力燃料、阻力、重力、最大过载与敌机参数继续保留。</span></div></li>
+                <li><div><b>场景与配色</b><span>6 套场景主题（沙洲山谷 / 黄昏赤霞 / 夜战深蓝 / 荒漠烈日 / 极地寒光 / 风暴灰云）；地表、水体、云层、我方、敌方、坐标网格与坐标背景均可单独自定义颜色。</span></div></li>
+                <li><div><b>HUD 与界面</b><span>HUD 透明度、姿态梯、速度高度带、雷达、目标标记、准星落点、警告、任务面板、武器面板、键位提示、顶部统计均可开关；设置弹窗支持搜索、颜色实时预览、恢复默认与主菜单 / 暂停菜单双入口。</span></div></li>
+                <li><div><b>上帝模式</b><span>按 B 在纯坐标轴网格与真实地形世界间切换；两种背景共用实时数据面板，地形模式恢复真实地貌高度与镜头基准。</span></div></li>
+                <li><div><b>版本与公告</b><span>v1.3.0 及更早公告全部保留在更新栏；README、截图同步至 v1.4.0。</span></div></li>
               </ul>
             </section>
             <div class="actions">
@@ -150,6 +152,27 @@
                 <span>↗</span>
               </a>
             </div>
+            <p class="release-note">
+              设置弹窗在游戏主菜单与暂停菜单均可打开；所有参数即时生效并自动保存。<br />
+              切换场景主题会同步重置地表 / 水体 / 云层颜色，之后仍可逐项自定义；上帝模式按 B 切换地形 / 纯坐标轴。
+            </p>
+          </article>
+
+          <article class="release" id="v1.3.0">
+            <p class="eyebrow">RELEASE ARCHIVE · v1.3.0</p>
+            <h2 class="release-title">v1.3.0<em>物理调校，全参数设置</em></h2>
+            <p class="lead">
+              整体飞行物理与战斗机操控继续优化；42 项可调参数集中进黑白设置弹窗，主菜单与暂停菜单都能打开。历次更新公告保留在更新栏。
+            </p>
+            <section class="panel">
+              <h2>本次变更</h2>
+              <ul>
+                <li><div><b>飞行物理</b><span>加入发动机与加力响应延迟（spool）、操纵响应与更细腻的能量损失；推力、加力、阻力、重力、失速速度、最大过载、俯仰 / 滚转 / 偏航均可调。</span></div></li>
+                <li><div><b>战斗机操控</b><span>最大 G、操纵响应、油门变化率、加力燃料时长与回充、敌机速度 / 转弯率 / 导弹间隔独立可调。</span></div></li>
+                <li><div><b>设置弹窗</b><span>操控、飞行物理、镜头、画面、音效、机型与模式 6 类共 42 项参数；即时生效、自动保存、支持恢复默认，主菜单与暂停菜单均可打开。</span></div></li>
+                <li><div><b>版本与公告</b><span>v1.0.4–v1.2.1 的历次更新公告全部保留在更新栏；README、截图同步至 v1.3.0。</span></div></li>
+              </ul>
+            </section>
             <p class="release-note">
               原有模式、上帝模式、目标靶场、蓝红敌我识别与自动机动均保持不变。<br />
               设置入口在游戏主菜单与暂停菜单；所有参数自动保存到本机浏览器。

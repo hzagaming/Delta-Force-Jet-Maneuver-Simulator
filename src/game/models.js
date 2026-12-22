@@ -813,6 +813,21 @@ export function animateJetModel(parts, state, time) {
   }
 }
 
+export function setJetFlamePalette(parts, palette) {
+  if (!parts?.afterburners?.length || !palette) return;
+  const white = new THREE.Color(0xffffff);
+  const outer = new THREE.Color(palette.outer ?? 0x58c8ff);
+  const inner = new THREE.Color(palette.inner ?? outer.clone().lerp(white, 0.78));
+  const glow = new THREE.Color(palette.glow ?? outer.clone().lerp(white, 0.2));
+  const core = new THREE.Color(palette.core ?? outer.clone().lerp(white, 0.94));
+  for (const flame of parts.afterburners) {
+    flame.outer?.material?.color?.copy(outer);
+    flame.inner?.material?.color?.copy(inner);
+    flame.glow?.material?.color?.copy(glow);
+    if (flame.diamonds) for (const diamond of flame.diamonds) diamond.material?.color?.copy(core);
+  }
+}
+
 export function setJetVisible(parts, visible) {
   parts.group.visible = visible;
 }

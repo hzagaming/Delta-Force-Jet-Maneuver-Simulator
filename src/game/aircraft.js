@@ -53,6 +53,11 @@ export class PlayerAircraft {
       gravityScale: 1,
       engineSpool: 1,
       controlResponse: 1,
+      pitchResponse: 1,
+      rollResponse: 1,
+      yawResponse: 1,
+      transonicDrag: 1,
+      stallSeverity: 1,
       afterburnerSeconds: AFTERBURNER.seconds,
       afterburnerRecharge: AFTERBURNER.rechargeRate,
     };
@@ -164,10 +169,12 @@ export class PlayerAircraft {
     const controls = this.maneuver ? this._maneuverControls() : inputControls;
     const hover = this.hoverMode;
 
-    const responsive = this.tuning.controlResponse;
-    this.smoothed.pitch = damp(this.smoothed.pitch, hover ? 0 : controls.pitch, 8 * responsive, dt);
-    this.smoothed.roll = damp(this.smoothed.roll, hover ? 0 : controls.roll, 9 * responsive, dt);
-    this.smoothed.yaw = damp(this.smoothed.yaw, controls.yaw, 7 * responsive, dt);
+    const pitchResponse = this.tuning.controlResponse * this.tuning.pitchResponse;
+    const rollResponse = this.tuning.controlResponse * this.tuning.rollResponse;
+    const yawResponse = this.tuning.controlResponse * this.tuning.yawResponse;
+    this.smoothed.pitch = damp(this.smoothed.pitch, hover ? 0 : controls.pitch, 8 * pitchResponse, dt);
+    this.smoothed.roll = damp(this.smoothed.roll, hover ? 0 : controls.roll, 9 * rollResponse, dt);
+    this.smoothed.yaw = damp(this.smoothed.yaw, controls.yaw, 7 * yawResponse, dt);
 
     if (hover) {
       this.afterburner = false;
@@ -222,13 +229,15 @@ export class PlayerAircraft {
       Math.abs(this.yawRate) * 0.03825 +
       Math.abs(this.rollRate) * 0.0102
     ) * this.speed * this.tuning.energyBleed;
-    const drag = (FLIGHT.dragBase + FLIGHT.dragK * this.speed * this.speed + induced) * this.tuning.dragScale;
+    const mach = this.speed / 340;
+    const transonic = smoothstep(0.8, 1.15, mach) * this.speed * this.speed * 0.000028 * this.tuning.transonicDrag;
+    const drag = (FLIGHT.dragBase + FLIGHT.dragK * this.speed * this.speed + induced) * this.tuning.dragScale + transonic;
     this.speed += (thrust - drag - 9.81 * this.tuning.gravityScale * this.forward.y) * dt;
     this.speed = clamp(this.speed, 18, FLIGHT.maxSpeed);
 
     const stallSpeed = this.tuning.stallSpeed;
     const stallFrac = clamp(this.speed / stallSpeed, 0, 1);
-    const authority = clamp(stallFrac, 0.16, 1);
+    const authority = clamp(stallFrac, 0.16 / this.tuning.stallSeverity, 1);
     const gLimitedPitch = (this.tuning.maxG * 9.81) / Math.max(this.speed, 28);
     let pitchCmd = this.smoothed.pitch *
       Math.min(FLIGHT.pitchRate * this.tuning.pitchScale, gLimitedPitch) * authority;
@@ -237,13 +246,13 @@ export class PlayerAircraft {
 
     this.stalled = this.speed < stallSpeed;
     if (this.stalled) {
-      const drop = (1 - stallFrac) * 0.5;
+      const drop = (1 - stallFrac) * 0.5 * this.tuning.stallSeverity;
       pitchCmd -= drop * (0.55 + 0.45 * Math.max(0, this.smoothed.pitch));
     }
 
-    this.pitchRate = damp(this.pitchRate, pitchCmd, 10 * responsive, dt);
-    this.rollRate = damp(this.rollRate, rollCmd, 12 * responsive, dt);
-    this.yawRate = damp(this.yawRate, yawCmd, 9 * responsive, dt);
+    this.pitchRate = damp(this.pitchRate, pitchCmd, 10 * pitchResponse, dt);
+    this.rollRate = damp(this.rollRate, rollCmd, 12 * rollResponse, dt);
+    this.yawRate = damp(this.yawRate, yawCmd, 9 * yawResponse, dt);
 
     _euler.set(this.pitchRate * dt, -this.yawRate * dt, -this.rollRate * dt, 'XYZ');
     _dq.setFromEuler(_euler);

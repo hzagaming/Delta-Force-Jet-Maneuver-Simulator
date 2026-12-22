@@ -231,6 +231,7 @@ export class Mission {
       aircraft,
       showMissiles: aircraft === 'df07',
     });
+    this.game.paintEnemyModel?.(model);
     const group = model.group;
     this.scene.add(group);
 

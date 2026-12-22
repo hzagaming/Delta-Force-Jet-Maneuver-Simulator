@@ -41,6 +41,11 @@ class FlightTrail {
     this.headingMaterial.resolution.set(width, height);
   }
 
+  setColor(color) {
+    this.material.color.set(color);
+    this.headingMaterial.color.set(color);
+  }
+
   setStyle({ width, maxPoints } = {}) {
     if (width !== undefined) {
       this.material.linewidth = width;
@@ -111,25 +116,14 @@ export class GodTrails {
     this.enemy.setResolution(width, height);
   }
 
-  setStyle({ width, maxPoints } = {}) {
-    if (width !== undefined) {
-      this.material.linewidth = width;
-      this.headingMaterial.linewidth = Math.max(1, width * 0.55);
-      this.material.needsUpdate = true;
-      this.headingMaterial.needsUpdate = true;
-    }
-    if (maxPoints !== undefined) {
-      this.maxPoints = Math.max(2, Math.round(maxPoints));
-      if (this.points.length > this.maxPoints) {
-        this.points.splice(0, this.points.length - this.maxPoints);
-        if (this.points.length > 1) this.geometry.setPositions(this.points.flatMap((p) => [p.x, p.y, p.z]));
-      }
-    }
-  }
-
   setStyle(style) {
     this.player.setStyle(style);
     this.enemy.setStyle(style);
+  }
+
+  setColors({ player, enemy } = {}) {
+    if (player) this.player.setColor(player);
+    if (enemy) this.enemy.setColor(enemy);
   }
 
   setVisible(visible) {
