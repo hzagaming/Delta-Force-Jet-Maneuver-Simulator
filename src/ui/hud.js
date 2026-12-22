@@ -667,7 +667,7 @@ export class HUD {
     ctx.fill();
 
     const aiming = Boolean(this._game?.input?.aiming);
-    const assist = this._game?.weapons?.getAimAssistInfo?.(player.position);
+    const assist = this._game?.weapons?.getAimAssistInfo?.();
     if (aiming) {
       ctx.save();
       ctx.strokeStyle = 'rgba(233,251,255,.32)';

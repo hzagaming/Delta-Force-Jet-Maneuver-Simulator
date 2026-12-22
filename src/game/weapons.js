@@ -10,6 +10,11 @@ const _origin = new THREE.Vector3();
 const _dir = new THREE.Vector3();
 const _aim = new THREE.Vector3();
 const _aimDir = new THREE.Vector3();
+const _gunOrigin = new THREE.Vector3();
+const _gunDir = new THREE.Vector3();
+const _gunRight = new THREE.Vector3();
+const _gunUp = new THREE.Vector3();
+const _gunPoint = new THREE.Vector3();
 const _pos = new THREE.Vector3();
 const _prev = new THREE.Vector3();
 const _seg = new THREE.Vector3();
@@ -275,17 +280,30 @@ export class Weapons {
     if (!hit) this.ccip = null;
   }
 
-  getAimAssistInfo(origin = this.player.position) {
+  getAimRay(origin, direction) {
+    const cameras = this.game.cameras;
+    if (cameras && cameras.mode !== 'god') {
+      origin.copy(this.game.camera.position);
+      this.game.camera.getWorldDirection(direction);
+      return true;
+    }
+    origin.copy(this.player.position);
+    direction.copy(this.player.forward);
+    return false;
+  }
+
+  getAimAssistInfo() {
     const strengthSetting = clamp((this.game.settings.aimAssist ?? 0) / 100, 0, 1);
     if (strengthSetting <= 0) return null;
+    this.getAimRay(_gunOrigin, _gunDir);
     let best = null;
     for (const target of this.mission.getTargets()) {
       if (!target?.alive) continue;
-      _aim.copy(target.position).sub(origin);
+      _aim.copy(target.position).sub(_gunOrigin);
       const dist = _aim.length();
       if (dist <= 0 || dist > GUN.range) continue;
       _aim.multiplyScalar(1 / dist);
-      const dot = clamp(_aim.dot(this.player.forward), -1, 1);
+      const dot = clamp(_aim.dot(_gunDir), -1, 1);
       if (dot <= 0) continue;
       const angle = Math.acos(dot);
       const cone = GUN.aimAssistCone + Math.atan2(target.radius ?? 0, Math.max(dist, 1));
@@ -307,14 +325,21 @@ export class Weapons {
     if (muzzle) muzzle.getWorldPosition(_origin);
     else _origin.copy(player.position).addScaledVector(player.forward, 10);
     const spread = GUN.spread;
-    _dir.copy(player.forward);
-    const assist = this.getAimAssistInfo(_origin);
+    const useCamera = this.getAimRay(_gunOrigin, _gunDir);
+    const assist = this.getAimAssistInfo();
     if (assist) {
-      _aim.copy(assist.target.position).sub(_origin).normalize();
-      _dir.lerp(_aim, assist.strength).normalize();
+      _aim.copy(assist.target.position).sub(_gunOrigin).normalize();
+      _gunDir.lerp(_aim, assist.strength).normalize();
     }
-    _dir.addScaledVector(player.right, randRange(-spread, spread))
-      .addScaledVector(player.up, randRange(-spread, spread))
+    if (useCamera) {
+      _gunRight.setFromMatrixColumn(this.game.camera.matrixWorld, 0);
+      _gunUp.setFromMatrixColumn(this.game.camera.matrixWorld, 1);
+    } else {
+      _gunRight.copy(player.right);
+      _gunUp.copy(player.up);
+    }
+    _gunDir.addScaledVector(_gunRight, randRange(-spread, spread))
+      .addScaledVector(_gunUp, randRange(-spread, spread))
       .normalize();
 
     let hitTarget = null;
@@ -322,7 +347,7 @@ export class Weapons {
     const targets = this.mission.getTargets();
     for (const target of targets) {
       if (!target.alive) continue;
-      const t = raySphere(_origin, _dir, target.position, target.radius);
+      const t = raySphere(_gunOrigin, _gunDir, target.position, target.radius);
       if (t !== null && t > 0 && t < hitDist) {
         hitDist = t;
         hitTarget = target;
@@ -331,7 +356,7 @@ export class Weapons {
 
     let hitPoint = null;
     if (hitTarget) {
-      hitPoint = new THREE.Vector3().copy(_origin).addScaledVector(_dir, hitDist);
+      hitPoint = new THREE.Vector3().copy(_gunOrigin).addScaledVector(_gunDir, hitDist);
       const aerial = hitTarget.kind === 'jet' || hitTarget.kind === 'drone';
       const damage = aerial ? GUN.damageAir : GUN.damageGround;
       const killed = this.mission.damageTarget(hitTarget, damage, 'gun', hitPoint);
@@ -346,9 +371,11 @@ export class Weapons {
       if (hitTarget.kind !== 'jet' && hitTarget.kind !== 'drone') this.effects.impactDust(hitPoint);
     }
 
+    _gunPoint.copy(_gunOrigin).addScaledVector(_gunDir, hitTarget ? hitDist : GUN.range * 0.8);
+    _dir.copy(_gunPoint).sub(_origin).normalize();
     this.effects.playerTracers.fire(_origin, _dir, {
       speed: GUN.tracerSpeed,
-      distance: hitTarget ? hitDist : GUN.range * 0.8,
+      distance: _origin.distanceTo(_gunPoint),
       length: 18,
     });
     this.sound.gun();
