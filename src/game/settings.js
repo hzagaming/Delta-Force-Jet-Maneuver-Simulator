@@ -162,6 +162,7 @@ export const SETTING_DEFS = [
 
   { key: 'muted', tab: 'audio', group: '音量', type: 'toggle', label: '静音', hint: '关闭全部音效与配乐（M）', default: false },
   { key: 'masterVolume', tab: 'audio', group: '音量', type: 'range', label: '主音量', hint: '发动机、加力、武器、环境音与配乐总量', min: 0, max: 100, step: 1, default: 62, unit: '%' },
+  { key: 'sfxVolume', tab: 'audio', group: '音量', type: 'range', label: '音效音量', hint: '发动机、加力、武器、环境音与警告音，不包含配乐', min: 0, max: 100, step: 1, default: 100, unit: '%' },
   { key: 'bgmEnabled', tab: 'audio', group: '配乐', type: 'toggle', label: '背景配乐', hint: '菜单、飞行与结算中的原创环境配乐；首次点击页面后开始', default: true },
   { key: 'bgmVolume', tab: 'audio', group: '配乐', type: 'range', label: '配乐音量', hint: '背景配乐相对主音量的比例', min: 0, max: 100, step: 1, default: 32, unit: '%' },
 

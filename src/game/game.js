@@ -313,6 +313,7 @@ export class Game {
     if (this.sound) {
       this.sound.setMuted(s.muted);
       this.sound.setMasterVolume(s.masterVolume / 100);
+      this.sound.setSfxVolume(s.sfxVolume / 100);
       this.sound.setMusicEnabled(s.bgmEnabled);
       this.sound.setMusicVolume(s.bgmVolume / 100);
     }

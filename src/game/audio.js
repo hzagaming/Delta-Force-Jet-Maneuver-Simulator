@@ -13,10 +13,12 @@ export class SoundSystem {
   constructor() {
     this.ctx = null;
     this.master = null;
+    this.sfxGain = null;
     this.engine = null;
     this.noiseBuffer = null;
     this.muted = false;
     this.volume = 0.62;
+    this.sfxVolume = 1;
     this.ready = false;
     this.active = false;
     this.musicGain = null;
@@ -50,6 +52,10 @@ export class SoundSystem {
       this.master.gain.value = this.muted ? 0 : this.volume;
       this.master.connect(compressor);
 
+      this.sfxGain = ctx.createGain();
+      this.sfxGain.gain.value = this.sfxVolume;
+      this.sfxGain.connect(this.master);
+
       const buffer = ctx.createBuffer(1, Math.floor(ctx.sampleRate * 2), ctx.sampleRate);
       const data = buffer.getChannelData(0);
       for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
@@ -63,7 +69,7 @@ export class SoundSystem {
       engineFilter.frequency.value = 420;
       engineFilter.Q.value = 0.8;
       engineFilter.connect(engineGain);
-      engineGain.connect(this.master);
+      engineGain.connect(this.sfxGain);
       const engineNoise = ctx.createBufferSource();
       engineNoise.buffer = buffer;
       engineNoise.loop = true;
@@ -82,7 +88,7 @@ export class SoundSystem {
       turbineGain.gain.value = 0;
       turbine.connect(turbineFilter);
       turbineFilter.connect(turbineGain);
-      turbineGain.connect(this.master);
+      turbineGain.connect(this.sfxGain);
       turbine.start();
 
       // Afterburner roar
@@ -93,7 +99,7 @@ export class SoundSystem {
       abFilter.frequency.value = 260;
       abFilter.Q.value = 0.45;
       abFilter.connect(abGain);
-      abGain.connect(this.master);
+      abGain.connect(this.sfxGain);
       const abNoise = ctx.createBufferSource();
       abNoise.buffer = buffer;
       abNoise.loop = true;
@@ -108,7 +114,7 @@ export class SoundSystem {
       windFilter.frequency.value = 650;
       windFilter.Q.value = 0.4;
       windFilter.connect(windGain);
-      windGain.connect(this.master);
+      windGain.connect(this.sfxGain);
       const windNoise = ctx.createBufferSource();
       windNoise.buffer = buffer;
       windNoise.loop = true;
@@ -256,6 +262,12 @@ export class SoundSystem {
     this.master.gain.setTargetAtTime(this.volume, this.ctx.currentTime, 0.03);
   }
 
+  setSfxVolume(volume) {
+    this.sfxVolume = clamp(volume, 0, 1);
+    if (!this.ready || !this.sfxGain) return;
+    this.sfxGain.gain.setTargetAtTime(this.sfxVolume, this.ctx.currentTime, 0.03);
+  }
+
   _envelope(node, t, attack, peak, duration, tail = 0.02) {
     node.gain.cancelScheduledValues(t);
     node.gain.setValueAtTime(0.0001, t);
@@ -278,7 +290,7 @@ export class SoundSystem {
     this._envelope(g, t, attack, gain, duration);
     src.connect(filter);
     filter.connect(g);
-    g.connect(this.master);
+    g.connect(this.sfxGain);
     src.start(t);
     src.stop(t + duration + 0.08);
   }
@@ -293,7 +305,7 @@ export class SoundSystem {
     const g = this.ctx.createGain();
     this._envelope(g, t, attack, gain, duration);
     osc.connect(g);
-    g.connect(this.master);
+    g.connect(this.sfxGain);
     osc.start(t);
     osc.stop(t + duration + 0.05);
   }
