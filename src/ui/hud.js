@@ -690,6 +690,7 @@ export class HUD {
     }
     if (assist) {
       this._drawReticleTag(ctx, `ASSIST ${Math.round(assist.strength * 100)}%`, cx, cy - 41 * s, s, C.amber);
+      this._drawAssistTarget(ctx, assist, s);
     }
 
     if (player.hitMarker > 0) {
@@ -723,6 +724,36 @@ export class HUD {
       ctx.moveTo(cx + r, cy + r);
       ctx.lineTo(cx + r - 8 * s, cy + r - 8 * s);
       ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  _drawAssistTarget(ctx, assist, s) {
+    const game = this._game;
+    if (!game || !assist?.target || !game.settings.hudTargets) return;
+    const camera = game.camera;
+    _v.copy(assist.target.position).sub(camera.position);
+    if (_v.dot(_camForward) <= 0) return;
+    _v2.copy(assist.target.position).project(camera);
+    if (Math.abs(_v2.x) > 1 || Math.abs(_v2.y) > 1) return;
+    const x = (_v2.x * 0.5 + 0.5) * this.width;
+    const y = (-_v2.y * 0.5 + 0.5) * this.height;
+    const r = 18 * s;
+    const corner = 6 * s;
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.strokeStyle = 'rgba(255,191,105,.72)';
+    ctx.lineWidth = 1.1;
+    ctx.shadowColor = 'rgba(0,0,0,.65)';
+    ctx.shadowBlur = 4 * s;
+    for (const sx of [-1, 1]) {
+      for (const sy of [-1, 1]) {
+        ctx.beginPath();
+        ctx.moveTo(sx * r, sy * (r - corner));
+        ctx.lineTo(sx * r, sy * r);
+        ctx.lineTo(sx * (r - corner), sy * r);
+        ctx.stroke();
+      }
     }
     ctx.restore();
   }

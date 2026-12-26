@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#050505" />
     <link rel="icon" type="image/svg+xml" href="../favicon.svg" />
-    <title>更新公告 · 三角洲行动 制空作战 | v1.12.0</title>
+    <title>更新公告 · 三角洲行动 制空作战 | v1.13.0</title>
     <style>
       :root {
         color-scheme: dark;
@@ -104,14 +104,15 @@
             <small>AIR MANEUVER LAB</small>
           </div>
         </div>
-        <div class="version">UNOFFICIAL FAN TRAINING SIM<br />v1.12.0</div>
+        <div class="version">UNOFFICIAL FAN TRAINING SIM<br />v1.13.0</div>
       </header>
 
       <div class="announcement-layout">
         <aside class="updates-rail" aria-label="更新栏">
           <div class="rail-cap">UPDATE LOG <span>更新栏</span></div>
           <nav class="updates-list">
-            <a class="update-link current active" href="#v1.12.0"><span class="update-version">v1.12.0 <i>NEW</i></span><span class="update-name">瞄准归一，弹道同向</span></a>
+            <a class="update-link current active" href="#v1.13.0"><span class="update-version">v1.13.0 <i>NEW</i></span><span class="update-name">辅助锁稳，目标有形</span></a>
+            <a class="update-link" href="#v1.12.0"><span class="update-version">v1.12.0</span><span class="update-name">瞄准归一，弹道同向</span></a>
             <a class="update-link" href="#v1.11.0"><span class="update-version">v1.11.0</span><span class="update-name">瞄准分工，边缘补齐</span></a>
             <a class="update-link" href="#v1.10.0"><span class="update-version">v1.10.0</span><span class="update-name">准星归位，指哪打哪</span></a>
             <a class="update-link" href="#v1.9.0"><span class="update-version">v1.9.0</span><span class="update-name">转弯更紧，跟随更贴</span></a>
@@ -130,20 +131,20 @@
         </aside>
 
         <div class="releases">
-          <article class="release" id="v1.12.0">
+          <article class="release" id="v1.13.0">
             <p class="eyebrow">RELEASE NOTICE · 更新公告</p>
-            <h1>v1.12.0<em>瞄准归一，弹道同向</em></h1>
+            <h1>v1.13.0<em>辅助锁稳，目标有形</em></h1>
             <p class="lead">
-              手动武器瞄准继续收口：火箭弹发射、CCIP 预测轨迹和空空导弹初始方向全部统一到屏幕中心准星；AI 自动狗斗继续使用机头方向，手动与自动互不干扰。
+              机炮辅助不只是把子弹拉向目标：本版本让辅助目标切换更稳定，并在 HUD 上用四角框标出当前正在辅助的目标，方便判断辅助方向和强度。
             </p>
             <section class="panel">
               <h2>本次变更</h2>
               <ul>
-                <li><div><b>火箭弹 / CCIP</b><span>手动火箭弹与 CCIP 使用相机准星方向，准星中心与发射方向一致；CCIP 落点继续按重力与速度预测。</span></div></li>
-                <li><div><b>导弹发射</b><span>手动空空导弹的初始方向同步到相机准星，锁定与制导逻辑保持不变。</span></div></li>
-                <li><div><b>AI 保持机头</b><span>上帝模式 AI 自动狗斗的机炮、火箭弹与导弹继续使用机头方向，避免自动战斗在跟随镜头下失准。</span></div></li>
-                <li><div><b>回归检查</b><span>机炮、瞄准辅助、手动目标选择 / 锁定、上帝轨道、转弯半径、跟随镜头、鼠标驾驶、BGM / SFX、设置导航与快捷键表全部保持正常。</span></div></li>
-                <li><div><b>版本与公告</b><span>8 个分类 75 项参数保持不变；v1.11.0 及更早公告保留在更新栏；README、截图同步至 v1.12.0。</span></div></li>
+                <li><div><b>辅助目标滞回</b><span>当前辅助目标仍在辅助锥内时优先保持；只有新目标明显更强才切换，减少多目标靠近时的辅助抖动。</span></div></li>
+                <li><div><b>HUD 目标框</b><span>当前受辅助的目标显示四角目标框，与 ASSIST 强度标签对应；关闭目标标记时同步隐藏。</span></div></li>
+                <li><div><b>相机 / 机头隔离</b><span>手动相机辅助与 AI 机头辅助分别维护目标状态，避免上帝模式切换时互相影响。</span></div></li>
+                <li><div><b>回归检查</b><span>手动与 AI 武器瞄准、目标选择 / 锁定、机炮辅助命中、火箭弹 / CCIP / 导弹方向、设置、BGM / SFX、HUD 布局与快捷键表全部保持正常。</span></div></li>
+                <li><div><b>版本与公告</b><span>8 个分类 75 项参数保持不变；v1.12.0 及更早公告保留在更新栏；README、截图同步至 v1.13.0。</span></div></li>
               </ul>
             </section>
             <div class="actions">
@@ -160,6 +161,28 @@
                 <span>↗</span>
               </a>
             </div>
+            <p class="release-note">
+              机炮辅助目标切换更稳定，HUD 四角框显示当前辅助目标。<br />
+              手动与 AI 瞄准继续分离，AI 自动狗斗保持机头瞄准。
+            </p>
+          </article>
+
+          <article class="release" id="v1.12.0">
+            <p class="eyebrow">RELEASE ARCHIVE · v1.12.0</p>
+            <h2 class="release-title">v1.12.0<em>瞄准归一，弹道同向</em></h2>
+            <p class="lead">
+              手动武器瞄准继续收口：火箭弹发射、CCIP 预测轨迹和空空导弹初始方向全部统一到屏幕中心准星；AI 自动狗斗继续使用机头方向，手动与自动互不干扰。
+            </p>
+            <section class="panel">
+              <h2>本次变更</h2>
+              <ul>
+                <li><div><b>火箭弹 / CCIP</b><span>手动火箭弹与 CCIP 使用相机准星方向，准星中心与发射方向一致；CCIP 落点继续按重力与速度预测。</span></div></li>
+                <li><div><b>导弹发射</b><span>手动空空导弹的初始方向同步到相机准星，锁定与制导逻辑保持不变。</span></div></li>
+                <li><div><b>AI 保持机头</b><span>上帝模式 AI 自动狗斗的机炮、火箭弹与导弹继续使用机头方向，避免自动战斗在跟随镜头下失准。</span></div></li>
+                <li><div><b>回归检查</b><span>机炮、瞄准辅助、手动目标选择 / 锁定、上帝轨道、转弯半径、跟随镜头、鼠标驾驶、BGM / SFX、设置导航与快捷键表全部保持正常。</span></div></li>
+                <li><div><b>版本与公告</b><span>8 个分类 75 项参数保持不变；v1.11.0 及更早公告保留在更新栏；README、截图同步至 v1.12.0。</span></div></li>
+              </ul>
+            </section>
             <p class="release-note">
               手动机炮、火箭弹、CCIP 与导弹发射方向统一到屏幕中心准星。<br />
               AI 自动狗斗继续使用机头方向，保证自动战斗稳定。

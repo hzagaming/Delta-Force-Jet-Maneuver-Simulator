@@ -76,6 +76,8 @@ export class Weapons {
     this.ccip = null;
     this.stats = { shots: 0, hits: 0, rocketShots: 0, rocketHits: 0 };
     this.time = 0;
+    this.assistTarget = null;
+    this.assistAimMode = null;
     this.missileSide = 1;
     this.rocketSide = 1;
     this.flareIndex = 0;
@@ -109,6 +111,8 @@ export class Weapons {
     this.warnTimer = 0;
     this.incomingCount = 0;
     this.ccip = null;
+    this.assistTarget = null;
+    this.assistAimMode = null;
     this.godWeapon = 'cannon';
     if (!keepStats) this.stats = { shots: 0, hits: 0, rocketShots: 0, rocketHits: 0 };
   }
@@ -304,10 +308,18 @@ export class Weapons {
   }
 
   getAimAssistInfo(useCameraAim = true) {
+    if (this.assistAimMode !== useCameraAim) {
+      this.assistTarget = null;
+      this.assistAimMode = useCameraAim;
+    }
     const strengthSetting = clamp((this.game.settings.aimAssist ?? 0) / 100, 0, 1);
-    if (strengthSetting <= 0) return null;
+    if (strengthSetting <= 0) {
+      this.assistTarget = null;
+      return null;
+    }
     this.getAimRay(_gunOrigin, _gunDir, useCameraAim);
     let best = null;
+    let bestScore = 0;
     for (const target of this.mission.getTargets()) {
       if (!target?.alive) continue;
       _aim.copy(target.position).sub(_gunOrigin);
@@ -320,8 +332,14 @@ export class Weapons {
       const cone = GUN.aimAssistCone + Math.atan2(target.radius ?? 0, Math.max(dist, 1));
       if (angle > cone) continue;
       const strength = clamp(1 - angle / cone, 0, 1) * strengthSetting;
-      if (strength > 0.001 && (!best || strength > best.strength)) best = { target, strength, angle };
+      if (strength <= 0.001) continue;
+      const score = strength * (target === this.assistTarget ? 1.18 : 1);
+      if (!best || score > bestScore) {
+        best = { target, strength, angle };
+        bestScore = score;
+      }
     }
+    this.assistTarget = best?.target ?? null;
     return best;
   }
 
