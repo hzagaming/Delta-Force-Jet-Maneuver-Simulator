@@ -170,7 +170,7 @@ export class DogfightAssistant {
       this.flareTimer = 1.8;
     }
     if (weapons.locked && player.ammo.missiles > 0 && this.missileTimer <= 0) {
-      weapons.tryFireMissile();
+      weapons.tryFireMissile(false);
       this.missileTimer = 4.2;
     }
     if (player.maneuver) return;
@@ -178,7 +178,7 @@ export class DogfightAssistant {
     const dist = _target.length();
     _target.divideScalar(Math.max(dist, 0.001));
     if (dist < 1650 && _target.dot(player.forward) > 0.985) {
-      if (weapons.godWeapon === 'rocket') weapons.tryFireRocket();
+      if (weapons.godWeapon === 'rocket') weapons.tryFireRocket(false);
       else weapons.tryFireGun(false);
     }
   }

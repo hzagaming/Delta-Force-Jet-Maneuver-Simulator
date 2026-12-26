@@ -268,8 +268,9 @@ export class Weapons {
       this.ccip = null;
       return;
     }
-    _pos.copy(player.position).addScaledVector(player.forward, 4);
-    _aim.copy(player.forward).multiplyScalar(player.speed + ROCKET.speedBonus);
+    const aimDir = this.getAimDirection(_gunDir, !this.isAiControlling());
+    _pos.copy(player.position).addScaledVector(aimDir, 4);
+    _aim.copy(aimDir).multiplyScalar(player.speed + ROCKET.speedBonus);
     const step = 0.055;
     let hit = null;
     for (let i = 0; i < 150; i++) {
@@ -402,7 +403,7 @@ export class Weapons {
     }
   }
 
-  tryFireMissile() {
+  tryFireMissile(useCameraAim = true) {
     const player = this.player;
     if (player.ammo.missiles <= 0 || this.missileCooldown > 0) return;
     if (!this.locked || !this.selectedTarget || !this.selectedTarget.alive) {
@@ -418,12 +419,13 @@ export class Weapons {
     _origin.copy(player.position).addScaledVector(player.forward, 7).addScaledVector(player.up, -1.1)
       .addScaledVector(player.right, this.missileSide * 2.4);
     this.missileSide *= -1;
+    const aimDir = this.getAimDirection(_gunDir, useCameraAim);
     this.spawnMissile({
       team: 'player',
       owner: player,
       target,
       position: _origin,
-      direction: player.forward,
+      direction: aimDir,
       initialSpeed: player.speed + 26,
       accel: MISSILE.accel,
       maxSpeed: MISSILE.maxSpeed,
@@ -434,7 +436,7 @@ export class Weapons {
     player.extraShake = Math.min(1, player.extraShake + 0.25);
   }
 
-  tryFireRocket() {
+  tryFireRocket(useCameraAim = true) {
     const player = this.player;
     if (this.rocketCooldown > 0 || player.ammo.rockets <= 0) return;
     this.rocketCooldown = 1 / ROCKET.fireRate;
@@ -454,9 +456,17 @@ export class Weapons {
         .addScaledVector(player.right, this.rocketSide * 2.25)
         .addScaledVector(player.up, -0.15);
     }
-    _aim.copy(player.forward)
-      .addScaledVector(player.right, randRange(-0.006, 0.006))
-      .addScaledVector(player.up, randRange(-0.006, 0.006))
+    const useCamera = this.getAimDirection(_gunDir, useCameraAim);
+    if (useCamera) {
+      _gunRight.setFromMatrixColumn(this.game.camera.matrixWorld, 0);
+      _gunUp.setFromMatrixColumn(this.game.camera.matrixWorld, 1);
+    } else {
+      _gunRight.copy(player.right);
+      _gunUp.copy(player.up);
+    }
+    _aim.copy(_gunDir)
+      .addScaledVector(_gunRight, randRange(-0.006, 0.006))
+      .addScaledVector(_gunUp, randRange(-0.006, 0.006))
       .normalize();
     _dir.copy(_aim).multiplyScalar(player.speed + ROCKET.speedBonus);
     setForward(group, _aim);
